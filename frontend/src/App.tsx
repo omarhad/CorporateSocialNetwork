@@ -1,7 +1,7 @@
 import PrivateRoute from './components/PrivateRoute';
 import DocumentScrollbar from './components/DocumentScrollbar';
 import React, { useLayoutEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
+import { HashRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 const UserList = lazy(() => import('./pages/UserList'));
 const Home = lazy(() => import('./pages/Home'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -22,7 +22,7 @@ function ScreenPosition() {
 }
 
 const App: React.FC = () => (
-  <AuthProvider><Router><ScreenPosition/><div className="App" id="groupomania-content"><Suspense fallback={<div role="status" aria-live="polite">Chargement…</div>}><Routes>
+  <AuthProvider><Router><ScreenPosition/><div className="demo-notice" role="note">DÉMO PORTFOLIO · Données fictives · Actions temporaires, sans serveur. Ne saisis aucune donnée personnelle.</div><div className="App" id="groupomania-content"><Suspense fallback={<div role="status" aria-live="polite">Chargement…</div>}><Routes>
    <Route element={<PrivateRoute />}>
     <Route path="/" element={<Home />} />
     <Route path="/profile" element={<Profile />} />

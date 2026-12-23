@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
   }
   return {
     plugins: [react()],
+    base: '/CorporateSocialNetwork/',
     envPrefix: '__GROUPOMANIA_PUBLIC_',
     define: { 'process.env.REACT_APP_API_URL': JSON.stringify(api) },
     server: { host: process.env.HOST ?? env.HOST ?? '127.0.0.1', port: Number(process.env.PORT ?? env.PORT ?? 3001), strictPort: true },

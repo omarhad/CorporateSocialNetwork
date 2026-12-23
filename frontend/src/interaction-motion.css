@@ -125,3 +125,4 @@ html::-webkit-scrollbar{display:none}
 .document-scrollbar[data-dragging=true] .document-scrollbar-thumb{opacity:1;width:9px}
 .document-scrollbar:focus-visible{outline:2px solid var(--viewport-thumb,#777);outline-offset:1px;border-radius:12px}
 @media(prefers-reduced-motion:reduce){.document-scrollbar-thumb{transition:none}}
+.demo-notice {display:block; text-align:center; font:600 11px/1.5 system-ui,sans-serif; background:#242721; color:#e4ffb2; padding:7px 12px; letter-spacing:.02em; overflow-wrap:anywhere;}
