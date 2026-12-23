@@ -153,3 +153,35 @@ test('the redesigned signup protects the confirmation and submits a valid accoun
     await screen.findByText(/Aucune publication/);
     expect(AuthService.signup).toHaveBeenCalledWith(expect.objectContaining({firstName:'QA',lastName:'Demo',email:'qa@demo.invalid',password:'test-password'}));
 });
+
+test('Lignes supports twenty wires in a five-wire viewport and independent toggles', async () => {
+    localStorage.setItem('token','test');
+    const author={id:'m1',firstName:'Camille',lastName:'Demo'};
+    const lines:Post[]=Array.from({length:20},(_,i)=>({
+        id:'lane-'+i,content:'Discussion '+i,createdAt:'2026-12-23T09:00:00Z',
+        updatedAt:'2026-12-23T09:00:00Z',author,comments:[],likes:[],images:[],
+    }));
+    jest.mocked(PostService.fetchPosts).mockResolvedValue(lines);
+    const {container}=render(<App/>);
+    fireEvent.click(await screen.findByRole('button',{name:/Lignes/}));
+    const filter=(i:number)=>screen.getByRole('button',{name:'Discussion '+i,exact:true});
+    const tracks=()=>new Set(Array.from(container.querySelectorAll('.wires path'),path=>path.getAttribute('data-track-id')));
+    await waitFor(()=>expect(tracks().size).toBe(20));
+    const weave=container.querySelector<HTMLElement>('.weave')!;
+    expect(weave.style.getPropertyValue('--network')).toBe('120px');
+    expect(container.querySelector<SVGElement>('.wires')!.style.width).toBe('480px');
+    fireEvent.click(filter(0));
+    fireEvent.click(filter(3));
+    expect(filter(0)).toHaveAttribute('aria-pressed','false');
+    expect(filter(3)).toHaveAttribute('aria-pressed','false');
+    expect(tracks().size).toBe(18);
+    expect(tracks().has('lane-0')).toBe(false);
+    expect(weave.style.getPropertyValue('--network')).toBe('120px');
+    fireEvent.click(filter(0));
+    expect(tracks().size).toBe(19);
+    expect(filter(0)).toHaveAttribute('aria-pressed','true');
+    expect(filter(3)).toHaveAttribute('aria-pressed','false');
+    fireEvent.click(screen.getByRole('button',{name:/Masquer les trac/}));
+    expect(container.querySelector('.wireViewport')).not.toBeInTheDocument();
+    expect(weave.style.getPropertyValue('--network')).toBe('0px');
+});

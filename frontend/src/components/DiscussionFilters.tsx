@@ -1,7 +1,7 @@
 import { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 
 interface FilterItem {id:string;label:string;color:string}
-export default function DiscussionFilters({items,selected,onSelect}:{items:FilterItem[];selected:string|null;onSelect:(id:string)=>void}){
+export default function DiscussionFilters({items,selected,onSelect}:{items:FilterItem[];selected:string[];onSelect:(id:string)=>void}){
  const row=useRef<HTMLDivElement>(null);
  const drag=useRef<{id:number;x:number;left:number;moved:boolean}|null>(null);
  const suppress=useRef(false);
@@ -30,7 +30,7 @@ export default function DiscussionFilters({items,selected,onSelect}:{items:Filte
  const arrow=(direction:number)=><svg aria-hidden="true" viewBox="0 0 24 24"><path d={direction<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}/></svg>;
  return <div className="legendCarousel">
   <button type="button" className="legendArrow" aria-label="Discussions précédentes" disabled={edges.start} onClick={()=>shift(-1)}>{arrow(-1)}</button>
-  <div ref={row} className="legend legendRail" aria-label="Isoler une discussion" tabIndex={0} onScroll={update}
+  <div ref={row} className="legend legendRail" aria-label="Filtrer les discussions" tabIndex={0} onScroll={update}
    onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();shift(event.key==='ArrowRight'?1:-1);}}}
    onPointerDown={event=>{suppress.current=false;if(event.pointerType!=='mouse'||event.button!==0||event.currentTarget.scrollWidth<=event.currentTarget.clientWidth)return;drag.current={id:event.pointerId,x:event.clientX,left:event.currentTarget.scrollLeft,moved:false};}}
    onPointerMove={event=>{const state=drag.current;if(!state||state.id!==event.pointerId)return;const distance=event.clientX-state.x;if(!state.moved&&Math.abs(distance)<6)return;if(!state.moved){state.moved=true;suppress.current=true;event.currentTarget.classList.add('dragging');event.currentTarget.setPointerCapture?.(event.pointerId);}event.preventDefault();event.currentTarget.scrollLeft=state.left-distance;}}
@@ -38,7 +38,7 @@ export default function DiscussionFilters({items,selected,onSelect}:{items:Filte
    onPointerCancel={event=>{drag.current=null;suppress.current=false;event.currentTarget.classList.remove('dragging');}}
    onPointerLeave={event=>{if(drag.current&&!drag.current.moved){drag.current=null;event.currentTarget.classList.remove('dragging');}}}
    onClickCapture={event=>{if(suppress.current){suppress.current=false;event.preventDefault();event.stopPropagation();}}}>
-   {items.map(item=><button type="button" style={{'--rail':item.color} as CSSProperties} key={item.id} aria-pressed={selected===item.id}
+   {items.map(item=><button type="button" style={{'--rail':item.color} as CSSProperties} key={item.id} aria-pressed={selected.includes(item.id)}
     onClick={event=>{onSelect(item.id);event.currentTarget.scrollIntoView?.({behavior:'smooth',block:'nearest',inline:'nearest'});}}><i/>{item.label}</button>)}
   </div>
   <button type="button" className="legendArrow" aria-label="Discussions suivantes" disabled={edges.end} onClick={()=>shift(1)}>{arrow(1)}</button>
