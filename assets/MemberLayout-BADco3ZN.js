@@ -1,0 +1,1 @@
+import{g as e,n as t,u as n}from"./index-BrcC3wjK.js";var r=n();function i({children:n}){return r.jsxs(`div`,{className:`atelier-original member-page`,"data-mode":0,children:[r.jsx(t,{}),r.jsxs(`main`,{className:`shell member-main`,children:[r.jsx(e,{className:`member-back`,to:`/`,children:`← Retour à l’accueil`}),n]})]})}export{i as t};
