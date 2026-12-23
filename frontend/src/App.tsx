@@ -1,41 +1,36 @@
 import PrivateRoute from './components/PrivateRoute';
-import React from 'react';
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
-import UserList from "./pages/UserList";
-import Home from "./pages/Home";
-import Profile from "./pages/Profile";
-import NavBar from "./components/NavBar";
-import { ThemeProvider } from '@mui/material/styles';
-import { AuthProvider, useAuth } from './components/AuthContext';
-import LoginPage from './pages/LoginPage';
-import theme from "./config/theme";
+import DocumentScrollbar from './components/DocumentScrollbar';
+import React, { useLayoutEffect, lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
+const UserList = lazy(() => import('./pages/UserList'));
+const Home = lazy(() => import('./pages/Home'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Admin = lazy(() => import('./pages/Admin'));
+import { AuthProvider } from './components/AuthContext';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
 
-function PageNav() {
-    const { pathname } = useLocation();
-    const { token } = useAuth();
-    return pathname === '/login' || (pathname === '/' && token) ? null : <NavBar />;
+
+// A new screen begins at its top before painting. Opening a composer or
+// toggling local content is not navigation and must not interrupt reading.
+function ScreenPosition() {
+ const { pathname, search } = useLocation();
+ const view = new URLSearchParams(search).get('view') ?? 'revue';
+ useLayoutEffect(() => {
+  if (window.scrollY || window.scrollX) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+ }, [pathname, view]);
+ return null;
 }
 
-const App: React.FC = () => {
-    return (
-        <ThemeProvider theme={theme}>
-            <AuthProvider>
-                <Router>
-                    <div className="App">
-                        <PageNav />
-                        <Routes>
-                            <Route element={<PrivateRoute />}>
-                                <Route path="/" element={<Home />} />
-                                <Route path="/profile" element={<Profile />} />
-                                <Route path="/users" element={<UserList />} />
-                            </Route>
-                            <Route path="/login" element={<LoginPage />} />
-                        </Routes>
-                    </div>
-                </Router>
-            </AuthProvider>
-        </ThemeProvider>
-        );
-};
-
+const App: React.FC = () => (
+  <AuthProvider><Router><ScreenPosition/><div className="App" id="groupomania-content"><Suspense fallback={<div role="status" aria-live="polite">Chargement…</div>}><Routes>
+   <Route element={<PrivateRoute />}>
+    <Route path="/" element={<Home />} />
+    <Route path="/profile" element={<Profile />} />
+    <Route path="/users" element={<UserList />} />
+    <Route path="/admin" element={<Admin />} />
+   </Route>
+   <Route path="/login" element={<LoginPage />} />
+   <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes></Suspense></div><DocumentScrollbar/></Router></AuthProvider>
+);
 export default App;

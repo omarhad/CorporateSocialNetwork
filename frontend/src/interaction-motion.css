@@ -1,0 +1,127 @@
+/* One small motion vocabulary for the three Groupomania visual themes.
+   Use paint/transform properties, never transition all or animate live messages. */
+.atelier-original{
+  --motion-fast:140ms;
+  --motion-normal:220ms;
+  --motion-ease:cubic-bezier(.2,.8,.2,1);
+}
+.atelier-original :is(button,a,input,textarea,select){
+  transition:color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease),
+    opacity var(--motion-fast) var(--motion-ease),
+    scale var(--motion-fast) var(--motion-ease);
+}
+.atelier-original :is(button:not(:disabled),a):active{scale:.98}
+.atelier-original :is(button[aria-pressed],button[aria-expanded],button[aria-selected],a[aria-current]) svg{
+  transition:color var(--motion-fast) var(--motion-ease),fill var(--motion-fast) var(--motion-ease),
+    stroke var(--motion-fast) var(--motion-ease),transform var(--motion-normal) var(--motion-ease),
+    rotate var(--motion-normal) var(--motion-ease);
+}
+.atelier-original header.atelier-header,.atelier-original header.atelier-header .brand svg{
+  transition:background-color var(--motion-normal) var(--motion-ease),color var(--motion-normal) var(--motion-ease),
+    border-color var(--motion-normal) var(--motion-ease),fill var(--motion-normal) var(--motion-ease);
+}
+.atelier-original :is(.formBox,.errorBox,.storyOverlay,.auth-card){
+  animation:groupomania-appear var(--motion-normal) var(--motion-ease);
+}
+.atelier-original :is(.newsGrid,.singleNews,.tracks,.reelStage,.member-main){
+  animation:groupomania-page var(--motion-normal) var(--motion-ease);
+}
+.atelier-original .secondary article:nth-child(-n+8),
+.atelier-original .photoPreviews>div,
+.atelier-original .inlinePhotoGallery>button,
+.atelier-original .directory-list>li:nth-child(-n+8){
+  animation:groupomania-page var(--motion-fast) var(--motion-ease);
+}
+.atelier-original dialog[open]{animation:groupomania-drawer var(--motion-normal) var(--motion-ease)}
+.atelier-original dialog[open]::backdrop{animation:groupomania-fade var(--motion-normal) var(--motion-ease)}
+.atelier-original :is(.auth-tabs,.storyFilters,.cluster,.legendRail) button[aria-pressed=true],
+.atelier-original :is(.auth-tabs) button[aria-selected=true]{
+  animation:groupomania-select var(--motion-fast) var(--motion-ease);
+}
+.atelier-original :is(.photoGallery,.photoPreviews) img{
+  transition:filter var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease);
+}
+@media(hover:hover){
+  .atelier-original button:is(.openImg,.photoZoom):hover img{filter:brightness(.96)}
+}
+@keyframes groupomania-appear{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes groupomania-page{from{opacity:.9}to{opacity:1}}
+@keyframes groupomania-drawer{from{opacity:0;translate:0 8px;scale:.99}to{opacity:1;translate:0 0;scale:1}}
+@keyframes groupomania-fade{from{opacity:0}to{opacity:1}}
+@keyframes groupomania-select{from{scale:.985}to{scale:1}}
+@media(prefers-reduced-motion:reduce){
+  .atelier-original :is(button,a,input,textarea,select,header,svg,dialog,article,section,.formBox,.storyOverlay,.member-main,.auth-card,.newsGrid,.singleNews,.photoPreviews>div,.inlinePhotoGallery>button,.directory-list>li){
+    transition:none!important;animation:none!important;
+  }
+  .atelier-original :is(button,a):active{scale:1}
+}
+/* The active navigation marker moves rather than abruptly disappearing and
+   reappearing, while the labels keep exactly the same geometry. Fallback to
+   the existing per-button marker in browsers without :has(). */
+.atelier-original{transition:background-color var(--motion-normal) var(--motion-ease),color var(--motion-normal) var(--motion-ease)}
+@supports selector(nav:has(> button[aria-pressed=true])){
+  .atelier-original .atelier-header .atelier-bar nav{
+    position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;--nav-motion-gap:clamp(8px,1.3vw,20px);
+    --nav-marker-width:calc((100% - var(--nav-motion-gap) - var(--nav-motion-gap)) / 3);
+    --nav-marker-left:0%;--nav-marker-opacity:0;
+  }
+  .atelier-original .atelier-header .atelier-bar nav:has(>button[aria-pressed=true]){--nav-marker-opacity:1}
+  .atelier-original .atelier-header .atelier-bar nav:has(>button:nth-child(2)[aria-pressed=true]){--nav-marker-left:calc(var(--nav-marker-width) + var(--nav-motion-gap))}
+  .atelier-original .atelier-header .atelier-bar nav:has(>button:nth-child(3)[aria-pressed=true]){--nav-marker-left:calc(100% - var(--nav-marker-width))}
+  .atelier-original .atelier-header .atelier-bar nav .navbtn[aria-pressed=true]::after{content:none}
+  .atelier-original .atelier-header .atelier-bar nav::after{
+    content:'';position:absolute;pointer-events:none;bottom:0;height:2px;width:var(--nav-marker-width);
+    left:var(--nav-marker-left);opacity:var(--nav-marker-opacity);background:var(--accent);
+    transition:left var(--motion-normal) var(--motion-ease),background-color var(--motion-normal) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease);
+  }
+  @media(min-width:901px) and (max-width:1180px){.atelier-original .atelier-header .atelier-bar nav{--nav-motion-gap:10px}}
+  @media(max-width:900px){.atelier-original .atelier-header .atelier-bar nav{--nav-motion-gap:8px}}
+  @media(max-width:520px){.atelier-original .atelier-header .atelier-bar nav{--nav-motion-gap:3px}}
+}
+@media(prefers-reduced-motion:reduce){
+  .atelier-original,.atelier-original .atelier-header .atelier-bar nav::after{transition:none!important}
+}
+/* The document (not its child .atelier-original) owns the vertical scroll.
+   Reserve its gutter even on a short page so the header and columns never
+   jump horizontally when moving between Revue, Lignes, Stories or members. */
+html{scrollbar-gutter:auto;scrollbar-width:none}
+/* Paint the viewport itself, including the overlay scrollbar palette. The
+   background follows the active palette while the document remains edge to edge. */
+html:has(.atelier-original){
+  --viewport-paper:#fbf9f2;
+  --viewport-thumb:#9c9389;
+  background-color:var(--viewport-paper);
+  scrollbar-color:var(--viewport-thumb) var(--viewport-paper);
+  color-scheme:light;
+  transition:background-color 220ms cubic-bezier(.2,.8,.2,1);
+}
+html:has(.atelier-original[data-mode="1"]){
+  --viewport-paper:#121318;--viewport-thumb:#747584;color-scheme:dark;
+}
+html:has(.atelier-original[data-mode="2"]){
+  --viewport-paper:#0e0e10;--viewport-thumb:#77777b;color-scheme:dark;
+}
+@media(prefers-reduced-motion:reduce){
+  html:has(.atelier-original){transition:none!important}
+}
+html::-webkit-scrollbar{display:none}
+/* The document still performs real native scrolling. This independent control
+   sits above its canvas, never participates in layout, and appears only if
+   the document actually overflows vertically. Internal scrollers are untouched. */
+.document-scrollbar{
+  position:fixed;inset:4px 2px 4px auto;z-index:90;width:12px;
+  pointer-events:auto;touch-action:none;user-select:none;outline:none;
+}
+.document-scrollbar-thumb{
+  position:absolute;right:2px;top:0;width:6px;border-radius:20px;
+  background:var(--viewport-thumb,#777);opacity:.62;
+  transition:width 140ms,opacity 140ms;will-change:transform;
+}
+.document-scrollbar:hover .document-scrollbar-thumb,
+.document-scrollbar:focus-visible .document-scrollbar-thumb,
+.document-scrollbar[data-dragging=true] .document-scrollbar-thumb{opacity:1;width:9px}
+.document-scrollbar:focus-visible{outline:2px solid var(--viewport-thumb,#777);outline-offset:1px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.document-scrollbar-thumb{transition:none}}

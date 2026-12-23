@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { SessionMonitor } from './session-monitor';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
@@ -13,11 +14,12 @@ import { PrismaModule } from '../../prisma/prisma.module';
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: process.env.JWT_SECRET,
-        signOptions: { expiresIn: '1d' },
+        signOptions: { expiresIn: '1d', algorithm: 'HS256' },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, SessionMonitor],
+  exports: [SessionMonitor],
 })
 export class AuthModule {}

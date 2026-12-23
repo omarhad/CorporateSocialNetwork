@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict');
-const api='http://127.0.0.1:3000';
+const api=process.env.CSN_TEST_API_URL||'http://127.0.0.1:3000';
 async function main(){
  const response=await fetch(api+'/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'qa-photo-'+Date.now()+'@demo.invalid',password:crypto.randomUUID(),firstName:'QA',lastName:'Photo'})}); assert.equal(response.status,201);
  const {token}=await response.json(), h={Authorization:'Bearer '+token};

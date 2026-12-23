@@ -3,7 +3,7 @@ import {
   IsDateString,
   IsEmail,
   IsNotEmpty,
-  IsString,
+  IsString, MinLength, MaxLength, Matches,
 } from 'class-validator';
 
 export class SignupDto {
@@ -12,12 +12,23 @@ export class SignupDto {
 
   @IsString()
   @IsNotEmpty()
+  @MinLength(12)
+  @MaxLength(72)
   password: string;
 
+  @IsOptional()
   @IsString()
+  @MaxLength(128)
+  inviteToken?: string;
+
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(100)
   firstName: string;
 
   @IsString()
+  @Matches(/\S/)
+  @MaxLength(100)
   lastName: string;
 
   @IsOptional()
@@ -26,9 +37,11 @@ export class SignupDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   position?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   location?: string;
 }

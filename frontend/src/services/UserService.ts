@@ -1,45 +1,26 @@
 import api from '../config/api';
-import { User, UpdateProfilePayload } from '../config/types';
+import { User, UpdateProfilePayload, DirectoryMember } from '../config/types';
 
 const UserService = {
+    async getAvatar(userId:string,signal?:AbortSignal):Promise<Blob>{
+        return (await api.get<Blob>('/user/avatar/'+encodeURIComponent(userId),{responseType:'blob',signal})).data;
+    },
+    async updateAvatar(file:File):Promise<User>{
+        const body=new FormData();body.append('avatar',file);
+        return (await api.put<User>('/user/avatar',body,{headers:{'Content-Type':'multipart/form-data'}})).data;
+    },
+    async deleteAvatar():Promise<User>{return (await api.delete<User>('/user/avatar')).data;},
     async getUserProfile(userId: string): Promise<User> {
-        try {
-            const response = await api.get<User>(`/user/${userId}`);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        return (await api.get<User>('/user/profile', { params: { id:userId } })).data;
     },
-
     async updateProfile(userId: string, payload: UpdateProfilePayload): Promise<User> {
-        try {
-            const response = await api.put<User>(`/user/${userId}`, payload);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        return (await api.put<User>('/user/profile',payload,{params:{id:userId}})).data;
     },
-
     async deleteProfile(userId: string): Promise<void> {
-        try {
-            await api.delete(`/user/${userId}`);
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        await api.delete('/user/profile',{params:{id:userId}});
     },
-
-    async getUsers(): Promise<User[]> {
-        try {
-            const response = await api.get<User[]>('/user');
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            return [];
-        }
+    async getUsers(search="",before?:string): Promise<DirectoryMember[]> {
+        return (await api.get<DirectoryMember[]>('/user',{params:{limit:50,search,...(before?{before}:{})}})).data;
     },
 };
-
 export default UserService;

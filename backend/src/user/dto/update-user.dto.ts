@@ -1,19 +1,25 @@
-import { IsDateString, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsOptional, IsString, MaxLength, Matches, ValidateIf } from 'class-validator';
 
 export class UpdateUserDto {
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
+  @MaxLength(100)
+  @Matches(/\S/)
   firstName?: string;
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
+  @MaxLength(100)
+  @Matches(/\S/)
   lastName?: string;
   @IsOptional()
   @IsDateString()
-  birthdate?: string;
+  birthdate?: string | null;
   @IsOptional()
   @IsString()
-  position?: string;
+  @MaxLength(120)
+  position?: string | null;
   @IsOptional()
   @IsString()
-  location?: string;
+  @MaxLength(120)
+  location?: string | null;
 }

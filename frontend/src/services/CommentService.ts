@@ -2,8 +2,8 @@ import api from '../config/api';
 import { Comment, CreateCommentPayload, UpdateCommentPayload } from '../config/types';
 
 const CommentService = {
-    async fetchComments(postId: string): Promise<Comment[]> {
-        const response = await api.get<Comment[]>(`/comments/${postId}`);
+    async fetchComments(postId: string,before?:string): Promise<Comment[]> {
+        const response = await api.get<Comment[]>(`/comments/${encodeURIComponent(postId)}`,{params:{limit:50,...(before?{before}:{})}});
         return response.data;
     },
 

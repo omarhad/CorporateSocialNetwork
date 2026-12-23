@@ -1,46 +1,36 @@
-# Getting Started with Create React App
+# Groupomania — frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 18, React Router 7, TypeScript, Vite et Jest/Testing Library.
 
-## Available Scripts
+## Demarrage
 
-In the project directory, you can run:
+Node 22.22.2+ (branche 22) ou Node 24.15.0+ (branche 24), npm.
 
-### `npm start`
+~~~powershell
+npm ci
+Copy-Item .env.example .env
+npm start
+~~~
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Adresse locale : http://127.0.0.1:3001. Le backend doit etre configure separement.
+Le port peut etre surcharge (ex. npm start -- --port 13021).
+REACT_APP_API_URL est une configuration publique de compilation : ne
+jamais y placer de secret. Le serveur de developpement ecoute sur
+l'interface locale par defaut.
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Validation
 
-### `npm test`
+~~~powershell
+npm test -- --runInBand
+npm run typecheck
+npm run build
+npm audit
+~~~
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+La sortie statique reste build/ ; npm run preview permet de la
+verifier localement (pas un serveur de production). Le serveur final
+doit renvoyer index.html pour les routes de l'application.
 
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+Le seul verrou frontend est package-lock.json. Les overrides de glob,
+minimatch et parse5 corrigent des avis npm dans la chaine Jest ; ils
+doivent etre reexamines a chaque mise a jour de cet outillage.

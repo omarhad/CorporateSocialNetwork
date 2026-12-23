@@ -8,8 +8,8 @@ import {
   Param,
   Post,
   Put,
-  Req,
-  UseGuards,
+  Req, Query, DefaultValuePipe, ParseIntPipe,
+  UseGuards, UsePipes, ValidationPipe,
 } from '@nestjs/common';
 import { CommentService } from './comment.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -17,6 +17,7 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { InterfaceRequestWithUser } from '../interface/interface.RequestWithUser';
 
+@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @UseGuards(JwtAuthGuard)
 @Controller('comments')
 export class CommentController {
@@ -26,8 +27,9 @@ export class CommentController {
   @Get(':postId')
   async getAllComments(
     @Param('postId') postId: string,
+    @Query('limit',new DefaultValuePipe(50),ParseIntPipe) limit=50,@Query('before') before?:string,
   ): Promise<PrismaComment[]> {
-    return this.commentService.getAllComments(postId);
+    return this.commentService.getAllComments(postId,limit,before);
   }
 
   // Récupérer un commentaire spécifique

@@ -2,13 +2,17 @@ import api from '../config/api';
 import { Post, CreatePostPayload, UpdatePostPayload } from '../config/types';
 
 const PostService = {
-    async toggleLike(id: string): Promise<void> {
-        await api.post('/like/post/' + encodeURIComponent(id));
+    async toggleLike(id: string,active:boolean): Promise<void> {
+        await api.put('/like/post/' + encodeURIComponent(id),{active});
     },
 
-    async fetchPosts(space: "REVUE" | "LINES" = "REVUE"): Promise<Post[]> {
-        const response = await api.get<Post[]>('/post', { params: { space } });
+    async fetchPosts(space: "REVUE" | "LINES" = "REVUE", before?: string): Promise<Post[]> {
+        const response = await api.get<Post[]>('/post', { params: { space, commentsLimit:50, limit:100, ...(before?{before}:{}) } });
         return response.data;
+    },
+
+    async mentions(ids:string[],since:number):Promise<string[]> {
+        return (await api.get<{postIds:string[]}>('/post/mentions',{params:{ids:ids.join(','),since:new Date(since).toISOString()}})).data.postIds;
     },
 
     async createPost(payload: CreatePostPayload, space: "REVUE" | "LINES" = "REVUE"): Promise<Post> {
@@ -28,8 +32,8 @@ const PostService = {
         return response.data;
     },
 
-    async getImage(id: string): Promise<Blob> {
-        return (await api.get<Blob>('/post/image/'+encodeURIComponent(id), {responseType:'blob'})).data;
+    async getImage(id: string,signal?:AbortSignal): Promise<Blob> {
+        return (await api.get<Blob>('/post/image/'+encodeURIComponent(id), {responseType:'blob',signal})).data;
     },
 
     async updatePost(id: string, payload: UpdatePostPayload): Promise<Post> {
@@ -50,12 +54,7 @@ const PostService = {
     },
 
     async fetchPostById(id: string): Promise<Post> {
-        try {
-            const response = await api.get<Post>(`/post/${id}`);
-            return response.data;
-        } catch (error) {
-            throw new Error('Failed to fetch post by id');
-        }
+        return (await api.get<Post>(`/post/${encodeURIComponent(id)}`)).data;
     },
 };
 

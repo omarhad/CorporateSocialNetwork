@@ -2,3 +2,6 @@
 .env.*
 !.env.example
 backend/uploads/
+
+# Working security review stays private in Notion; do not publish detailed findings.
+CODE_REVIEW_*.md

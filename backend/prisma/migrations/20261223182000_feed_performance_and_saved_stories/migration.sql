@@ -1,0 +1,18 @@
+CREATE INDEX "Post_authorId_idx" ON "Post"("authorId");
+CREATE INDEX "Post_createdAt_idx" ON "Post"("createdAt");
+CREATE INDEX "Image_postId_idx" ON "Image"("postId");
+DROP INDEX "Comment_postId_createdAt_idx";
+CREATE INDEX "Comment_postId_createdAt_id_idx" ON "Comment"("postId","createdAt","id");
+CREATE INDEX "Comment_authorId_idx" ON "Comment"("authorId");
+CREATE INDEX "Comment_createdAt_idx" ON "Comment"("createdAt");
+CREATE INDEX "Story_createdAt_id_idx" ON "Story"("createdAt","id");
+CREATE INDEX "Story_authorId_idx" ON "Story"("authorId");
+DROP INDEX "StoryComment_storyId_createdAt_idx";
+CREATE INDEX "StoryComment_storyId_createdAt_id_idx" ON "StoryComment"("storyId","createdAt","id");
+CREATE INDEX "StoryComment_authorId_idx" ON "StoryComment"("authorId");
+CREATE INDEX "StoryComment_createdAt_idx" ON "StoryComment"("createdAt");
+CREATE INDEX "StoryLike_userId_idx" ON "StoryLike"("userId");
+CREATE TABLE "StorySave" ("storyId" TEXT NOT NULL,"userId" TEXT NOT NULL,CONSTRAINT "StorySave_pkey" PRIMARY KEY ("storyId","userId"));
+CREATE INDEX "StorySave_userId_idx" ON "StorySave"("userId");
+ALTER TABLE "StorySave" ADD CONSTRAINT "StorySave_storyId_fkey" FOREIGN KEY ("storyId") REFERENCES "Story"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "StorySave" ADD CONSTRAINT "StorySave_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

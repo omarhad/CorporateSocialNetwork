@@ -1,4 +1,10 @@
-export const memberSelect = { id: true, firstName: true, lastName: true } as const;
+export const memberSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  avatarMimeType: true,
+  avatarUpdatedAt: true,
+} as const;
 
 export const profileSelect = {
   ...memberSelect,
@@ -7,4 +13,5 @@ export const profileSelect = {
   position: true,
   location: true,
   isAdmin: true,
+  isActive: true,
 } as const;

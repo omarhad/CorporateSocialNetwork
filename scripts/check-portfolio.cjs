@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict');
-const api='http://127.0.0.1:3000';
+const api=process.env.CSN_TEST_API_URL||'http://127.0.0.1:3000';
 const password='QA-'+crypto.randomUUID();
 const tag=Date.now();
 const check=(condition,label)=>{assert.ok(condition,label);console.log('PASS '+label);};

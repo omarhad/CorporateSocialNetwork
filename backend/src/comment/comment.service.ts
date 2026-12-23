@@ -1,6 +1,7 @@
-import { memberSelect } from '../user/user.select';
+import { commentInclude } from '../post/post.select';
+import { mapPrismaError } from '../persistence/mutation';
 import {
-  Injectable,
+  Injectable, BadRequestException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,37 +14,39 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class CommentService {
   constructor(private prisma: PrismaService) {}
 
-  async getAllComments(postId: string): Promise<Comment[]> {
-    const comments = await this.prisma.comment.findMany({
-      where: {
-        postId: postId,
-      },
-      include: {
-        likes: { select: memberSelect },
-      },
-    });
-
-    return comments;
+  async getAllComments(postId:string,limit=50,before?:string):Promise<Comment[]>{
+    if(!await this.prisma.post.findUnique({where:{id:postId},select:{id:true}}))throw new NotFoundException('Post not found');
+    if(limit!==undefined&&(!Number.isInteger(limit)||limit<1||limit>50))throw new BadRequestException('Pagination invalide.');
+    if(before!==undefined&&(typeof before!=='string'||!before||before.length>128))throw new BadRequestException('Curseur invalide.');
+    if(before&&!await this.prisma.comment.findFirst({where:{id:before,postId},select:{id:true}}))throw new NotFoundException('Commentaire introuvable.');
+    const rows=await this.prisma.comment.findMany({where:{postId},include:commentInclude,orderBy:[{createdAt:'desc'},{id:'desc'}],take:limit,...(before?{cursor:{id:before},skip:1}:{})});
+    return rows.reverse();
   }
 
   async getCommentById(id: string): Promise<Comment | null> {
-    return this.prisma.comment.findUnique({
+    const comment = await this.prisma.comment.findUnique({
       where: { id },
-      include: {
-        likes: { select: memberSelect },
-      },
+      include: commentInclude,
     });
+    if (!comment) throw new NotFoundException("Comment not found");
+    return comment;
   }
 
   async createComment(
     userId: string,
     createCommentDto: CreateCommentDto,
   ): Promise<Comment> {
-    const { postId, content } = createCommentDto;
-
-    return this.prisma.comment.create({
+    const { postId, content, replyToId } = createCommentDto;
+    const post=await this.prisma.post.findUnique({where:{id:postId},select:{id:true,space:true}});
+    if(!post)throw new NotFoundException("Post not found");
+    if(replyToId!==undefined){
+      if(post.space!=='LINES')throw new BadRequestException('Les réponses ciblées sont disponibles dans Lignes.');
+      if(replyToId!==postId&&!await this.prisma.comment.findFirst({where:{id:replyToId,postId},select:{id:true}}))throw new NotFoundException('Message introuvable dans cette discussion.');
+    }
+    try{return await this.prisma.comment.create({
       data: {
-        content,
+        content: content.trim(),
+        ...(replyToId===postId?{replyToRoot:true}:replyToId?{replyTo:{connect:{id:replyToId}}}:{}),
         post: {
           connect: {
             id: postId,
@@ -55,7 +58,8 @@ export class CommentService {
           },
         },
       },
-    });
+      include:commentInclude,
+    });}catch(error){throw mapPrismaError(error);}
   }
 
   async updateComment(
@@ -82,12 +86,13 @@ export class CommentService {
       );
     }
 
-    return this.prisma.comment.update({
+    try{return await this.prisma.comment.update({
       where: { id },
       data: {
-        content,
+        content: content.trim(),
       },
-    });
+      include:commentInclude,
+    });}catch(error){throw mapPrismaError(error);}
   }
 
   async deleteComment(
@@ -105,10 +110,8 @@ export class CommentService {
       throw new NotFoundException(`Commentaire d'ID ${id} n'existe pas.`);
     }
 
-    if (existingComment.authorId !== user.id && !user.isAdmin)
+    if (existingComment.authorId !== user.id)
       throw new ForbiddenException();
-    return this.prisma.comment.delete({
-      where: { id },
-    });
+    try{return await this.prisma.comment.delete({where:{id}});}catch(error){throw mapPrismaError(error);}
   }
 }

@@ -1,4 +1,3 @@
-export class UpdatePostDto {
-  content: string;
-  images?: string[];
-}
+import { CreatePostDto } from './create-post.dto';
+
+export class UpdatePostDto extends CreatePostDto {}

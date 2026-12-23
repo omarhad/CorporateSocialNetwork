@@ -19,14 +19,22 @@ model User {
   birthdate     DateTime?
   position      String?
   location      String?
+  avatarMedia   Bytes?
+  avatarMimeType String?
+  avatarUpdatedAt DateTime?
   posts         Post[]    @relation("AuthorPosts")
   comments      Comment[] @relation("AuthorComments")
   likedPosts    Post[]    @relation("LikedPosts")
   likedComments Comment[] @relation("LikedComments")
   isAdmin       Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  sessionVersion Int      @default(0)
   stories       Story[]
   storyComments StoryComment[]
   storyLikes    StoryLike[]
+  storySaves    StorySave[]
+  postReactions PostReaction[]
+  commentReactions CommentReaction[]
 }
 
 // Modèle représentant un post
@@ -41,6 +49,10 @@ model Post {
   likes     User[]    @relation("LikedPosts")
   comments  Comment[]
   images    Image[]
+  reactions PostReaction[]
+  @@index([space, createdAt, id])
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 // Modèle représentant une image
@@ -51,6 +63,7 @@ model Image {
   mimeType String?
   post   Post   @relation(fields: [postId], references: [id])
   postId String
+  @@index([postId])
 }
 
 // Modèle représentant un commentaire
@@ -64,6 +77,15 @@ model Comment {
   post      Post     @relation(fields: [postId], references: [id])
   postId    String
   likes     User[]   @relation("LikedComments")
+  replyToId String?
+  replyToRoot Boolean @default(false)
+  replyTo Comment? @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies Comment[] @relation("CommentReplies")
+  reactions CommentReaction[]
+  @@index([replyToId])
+  @@index([postId, createdAt, id])
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 enum PostSpace {
@@ -83,6 +105,9 @@ model Story {
   author    User @relation(fields: [authorId], references: [id])
   comments  StoryComment[]
   likes     StoryLike[]
+  saves     StorySave[]
+  @@index([createdAt, id])
+  @@index([authorId])
 }
 
 model StoryComment {
@@ -93,7 +118,9 @@ model StoryComment {
   story     Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
   authorId  String
   author    User @relation(fields: [authorId], references: [id])
-  @@index([storyId, createdAt])
+  @@index([storyId, createdAt, id])
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 model StoryLike {
@@ -102,4 +129,53 @@ model StoryLike {
   userId  String
   user    User @relation(fields: [userId], references: [id])
   @@id([storyId, userId])
+  @@index([userId])
+}
+
+model AdminAudit {
+  id String @id @default(cuid())
+  actorId String
+  targetId String
+  action String
+  detail String
+  createdAt DateTime @default(now())
+  @@index([createdAt, id])
+  @@index([actorId, createdAt])
+}
+
+model PostReaction {
+  postId String
+  userId String
+  emoji String @db.VarChar(64)
+  post Post @relation(fields:[postId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([postId,userId,emoji])
+  @@index([userId])
+}
+
+model CommentReaction {
+  commentId String
+  userId String
+  emoji String @db.VarChar(64)
+  comment Comment @relation(fields:[commentId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([commentId,userId,emoji])
+  @@index([userId])
+}
+model StorySave {
+  storyId String
+  story Story @relation(fields:[storyId],references:[id],onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@id([storyId,userId])
+  @@index([userId])
+}
+
+model SignupInvite {
+  tokenHash String @id @db.VarChar(64)
+  email String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  usedAt DateTime?
+  @@index([email, expiresAt])
 }

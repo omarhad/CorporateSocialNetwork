@@ -1,25 +1,23 @@
-import axios, { AxiosRequestConfig, AxiosInterceptorManager } from 'axios';
+import axios from 'axios';
+import {getSessionToken,sessionExpired} from './session';
 
 const api = axios.create({
     baseURL: process.env.REACT_APP_API_URL,
-    headers: {
-        'Content-Type': 'application/json'
-    }
+    headers: {'Content-Type': 'application/json'}
 });
-
-// Créez une fonction pour attacher le JWT à chaque requête
-const jwtInterceptor = (config: AxiosRequestConfig): AxiosRequestConfig => {
-    const token = localStorage.getItem('token');
-    if (token) {
-        if (!config.headers) {
-            config.headers = {};
-        }
-        config.headers.Authorization = `Bearer ${token}`;
-    }
+api.interceptors.request.use(config=>{
+    const token=getSessionToken();
+    if(!config.url?.startsWith('/')||config.url.startsWith('//')||config.url.includes('\\'))throw Error('Only same API relative paths are allowed');
+    if(token)config.headers.Authorization='Bearer '+token;else config.headers.delete('Authorization');
     return config;
-};
-
-// Ajoutez l'intercepteur à la requête
-(api.interceptors.request as AxiosInterceptorManager<AxiosRequestConfig>).use(jwtInterceptor);
-
+},error=>{throw error;},{synchronous:true});
+api.interceptors.response.use(response=>response,error=>{
+    const token=getSessionToken();
+    const authorization=error.config?.headers?.Authorization;
+    if(error.response?.status===401 && token && authorization==='Bearer '+token &&
+        !/\/auth\/(login|signup)$/.test(error.config?.url??'')){
+        sessionExpired(token);
+    }
+    return Promise.reject(error);
+});
 export default api;
