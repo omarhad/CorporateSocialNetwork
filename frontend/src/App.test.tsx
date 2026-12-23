@@ -185,7 +185,8 @@ test('Lignes supports twenty wires in a five-wire viewport and independent toggl
     expect(container.querySelector('.wireViewport')).not.toBeInTheDocument();
     expect(weave.style.getPropertyValue('--network')).toBe('0px');
     Array.from({length:20},(_,i)=>i).filter(i=>i!==3).forEach(i=>fireEvent.click(filter(i)));
-    expect(container.querySelector('.junction')).not.toBeInTheDocument();
+    expect(container.querySelector('.junction.noSelection')).toBeInTheDocument();
+    expect(screen.queryByText('Aucune discussion affichée')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Afficher toutes les discussions'}));
     expect(container.querySelector('.junction')).toBeInTheDocument();
     expect(filter(3)).toHaveAttribute('aria-pressed','true');
