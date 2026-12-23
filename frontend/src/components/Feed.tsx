@@ -48,6 +48,7 @@ export default function Feed(){
  const [lastVisit,setLastVisit]=useState<number|null>(null);
  const [replyDrafts,setReplyDrafts]=useState<Record<string,string>>({});
  const weave=useRef<HTMLDivElement>(null);
+ const legend=useRef<HTMLDivElement>(null);
  const thread=useRef<HTMLDivElement>(null);
  const snapshot=useRef<PostType[]>([]);
  const posts=view==='lignes'?lines:forum;
@@ -82,6 +83,18 @@ export default function Feed(){
   try {const result=await PostService.fetchPosts(view==="lignes"?"LINES":"REVUE");if(number===request.current){if(view==="lignes"){setLines(result);snapshot.current=result;}else setForum(result);setFailed(false);}}
   catch(error){if(number!==request.current)return;if(axios.isAxiosError(error)&&error.response?.status===401)logout();else setFailed(true);}
  },[logout,view]);
+ useEffect(()=>{
+  if(view!=='lignes')return;
+  const row=legend.current;if(!row)return;
+  const wheel=(event:WheelEvent)=>{
+   if(Math.abs(event.deltaX)>Math.abs(event.deltaY)||row.scrollWidth<=row.clientWidth)return;
+   const previous=row.scrollLeft;
+   row.scrollLeft+=event.deltaY;
+   if(row.scrollLeft!==previous)event.preventDefault();
+  };
+  row.addEventListener('wheel',wheel,{passive:false});
+  return()=>row.removeEventListener('wheel',wheel);
+ },[view]);
  const invalidate=useCallback(()=>{request.current++;},[]);
  useEffect(()=>{void load();return invalidate;},[load,invalidate]);
  useEffect(()=>{
@@ -122,11 +135,16 @@ export default function Feed(){
  const min=Math.min(Date.now()-3600000,...events.map(row=>Date.parse(row.at)))-60000;
  const max=Math.max(Date.now(),...events.map(row=>Date.parse(row.at)))+60000;
  const since=cut??min;
- const filtered=all.filter(post=>lastTime(post)>=since).filter(post=>filter==='all'||(filter==='unread'?lastTime(post)>(readAt[post.id]??0):!!user&&[post.content,...post.comments.map(c=>c.content)].some(t=>t.toLowerCase().includes('@'+user.firstName.toLowerCase()))));
+ const containsMention=(body:string)=>!!user&&body.toLowerCase().includes('@'+user.firstName.toLowerCase());
+ const recent=all.filter(post=>lastTime(post)>=since);
+ const hasMention=(post:PostType)=>(Date.parse(post.createdAt)>=since&&containsMention(post.content))||post.comments.some(comment=>Date.parse(comment.createdAt)>=since&&containsMention(comment.content));
+ const groups={all:recent,unread:recent.filter(post=>lastTime(post)>(readAt[post.id]??0)),me:recent.filter(hasMention)};
+ const filtered=groups[filter];
+ const mentionCount=events.filter(row=>Date.parse(row.at)>=since&&containsMention(row.text)).length;
  const selected=all.find(post=>post.id===activeId)??all[0];
  const rail=(post:PostType)=>palette[Math.max(0,all.findIndex(p=>p.id===post.id))%palette.length];
  const choose=(post:PostType,message?:string)=>{setActiveId(post.id);setSelectedMessage(message??post.id);const at=message?post.comments.find(c=>c.id===message)?.createdAt??post.createdAt:post.createdAt;setReadAt(current=>({...current,[post.id]:Math.max(current[post.id]??0,Date.parse(at))}));requestAnimationFrame(()=>{const node=document.getElementById('message-'+(message??post.id));node?.scrollIntoView({block:'nearest'});node?.focus({preventScroll:true});});};
- const open=(post:PostType)=>{setReaderId(post.id);setReadAt(current=>({...current,[post.id]:lastTime(post)}));};
+ const open=(post:PostType)=>{if(view==='revue'&&filtered.length===1){document.getElementById('revue-comments-'+post.id)?.scrollIntoView?.({behavior:'smooth',block:'start'});return;}setReaderId(post.id);setReadAt(current=>({...current,[post.id]:lastTime(post)}));};
  const mode=modes.indexOf(view);
  const reader=forum?.find(post=>post.id===readerId);
  const countAt=(value:number)=>events.filter(row=>Date.parse(row.at)>=value).length;
@@ -165,10 +183,10 @@ export default function Feed(){
  <div className="timeline"><div className="line"><strong>Depuis <output>{clock(since)}</output></strong>{delta!==0&&<span className="timeChange">{delta>0?"+":""}{delta} messages</span>}<button onClick={()=>{setCut(lastVisit!==null?Math.min(max,Math.max(min,lastVisit)):null);setFilter('all');}}>Dernier passage</button></div>
  <div className="scale"><svg id="hist" viewBox="0 0 600 48" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:44},(_,i)=>{const lo=min+(max-min)*i/44,hi=min+(max-min)*(i+1)/44;const count=events.filter(row=>Date.parse(row.at)>=lo&&Date.parse(row.at)<hi).length;const h=count?Math.min(45,10+count*17):4;return <rect key={i} x={i*600/44+2} y={46-h} width="8" height={h} rx="1" className={hi>since?'live':''}/>;})}</svg><input id="time" type="range" min={min} max={max} step={60000} value={since} onChange={event=>{const next=Number(event.target.value);setDelta(countAt(next)-countAt(since));setCut(next);}} aria-label="Voir les annonces et commentaires après cette heure"/></div>
  <div className="scaleLabels">{[0,.25,.5,.75,1].map(f=><span key={f} style={{left:(f*100)+"%"}}>{clock(min+(max-min)*f)}</span>)}</div></div></div>
- <div className="newsbar line"><div className="cluster">{(['all','unread','me'] as const).map((key,i)=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{['Tous','Non lus','Mentions'][i]} <span>{key==='all'?all.length:key==='unread'?all.filter(p=>lastTime(p)>(readAt[p.id]??0)).length:''}</span></button>)}</div><span className="mono">{countAt(since)} messages · {filtered.length} annonces</span></div>
+ <div className="newsbar line"><div className="cluster">{(['all','unread','me'] as const).map((key,i)=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{['Tous','Non lus','Mentions'][i]} <span>{groups[key].length}</span></button>)}</div><span className="mono">{filter==="me"?mentionCount+" mention"+(mentionCount===1?"":"s"):events.filter(row=>Date.parse(row.at)>=since&&filtered.some(post=>post.id===row.post.id)).length+" messages"} · {filtered.length} annonce{filtered.length===1?"":"s"}</span></div>
  {!posts&&!failed&&<p>Chargement.</p>}{posts&&filtered.length===0&&<div className="empty"><h2>Tout est calme.</h2><p>{all.length?'Aucun message pour cette sélection.':'Aucune publication pour le moment.'}</p><button className="cta" onClick={()=>setComposer(true)}>Créer une annonce</button></div>}
- {!!filtered.length&&<div className="newsGrid">{card(filtered[0],true)}<div className="secondary">{filtered.slice(1).map(post=>card(post,false))}</div></div>}</section>}
- {view==='lignes'&&<section className="tracks shell"><div className="dispatch"><h1><span>#</span> Atelier</h1><div className="legend" aria-label="Isoler une discussion">{all.map(post=><button style={{'--rail':rail(post)} as React.CSSProperties} key={post.id} aria-pressed={lane===post.id} onClick={()=>{setLane(lane===post.id?null:post.id);choose(post);}}><i/>{heading(post)||"Discussion"}</button>)}</div></div>
+ {filtered.length>1&&<div className="newsGrid">{card(filtered[0],true)}<div className="secondary">{filtered.slice(1).map(post=>card(post,false))}</div></div>}{filtered.length===1&&<div className="singleNews">{card(filtered[0],true)}<section className="singleComments" id={"revue-comments-"+filtered[0].id} aria-label="Commentaires"><div className="line"><h2>Commentaires</h2><span className="mono">{filtered[0].comments.length} réponse{filtered[0].comments.length===1?"":"s"}</span></div>{filtered[0].comments.length===0&&<p className="auth-intro">Sois le premier à répondre.</p>}{filtered[0].comments.map(comment=><div key={comment.id} className={"bubble"+(filter==="me"&&containsMention(comment.content)?" picked":"")}>{avatar(comment.author)}<div><strong>{comment.author.firstName} {comment.author.lastName}</strong><time>{clock(comment.createdAt)}</time><p>{comment.content}</p></div></div>)}<form className="reply" onSubmit={event=>respond(event,filtered[0].id)}><input aria-label="Ta réponse" placeholder="Votre réponse…" value={replyDrafts[filtered[0].id]??""} onChange={event=>setReplyDrafts(old=>({...old,[filtered[0].id]:event.target.value}))}/><button className="send" disabled={busy||!(replyDrafts[filtered[0].id]??"").trim()} aria-label="Répondre">{icon("up")}</button></form></section></div>}</section>}
+ {view==='lignes'&&<section className="tracks shell"><div className="dispatch"><h1><span>#</span> Atelier</h1><div ref={legend} className="legend" aria-label="Isoler une discussion" tabIndex={0}>{all.map(post=><button style={{'--rail':rail(post)} as React.CSSProperties} key={post.id} aria-pressed={lane===post.id} onClick={event=>{setLane(lane===post.id?null:post.id);choose(post);event.currentTarget.scrollIntoView?.({behavior:"smooth",block:"nearest",inline:"nearest"});}}><i/>{heading(post)||"Discussion"}</button>)}</div></div>
  <div className="junction" style={{'--rail':selected?rail(selected):palette[0]} as React.CSSProperties}><div className="map"><div className="mapHead line"><span className="streamState">{connected?"● En direct":"◌ Reconnexion…"}</span><div className="liveControls"><button onClick={()=>setTrace(value=>!value)}>{trace?"Masquer les tracés":"Afficher les tracés"}</button><button onClick={live}>{unseen?unseen+" nouveaux · Direct":"Direct ↓"}</button></div></div><div ref={weave} className="weave" style={{'--network':width+'px'} as React.CSSProperties}><svg className="wires" style={{height:rows.length*80+'px'}} aria-hidden="true">{trace?wires:null}</svg>{rows.map(row=><button key={row.id} className="event" style={{'--rail':rail(row.post)} as React.CSSProperties} aria-current={row.id===selectedMessage?true:undefined} onClick={()=>choose(row.post,row.id)}><time>{clock(row.at)}</time><span className="info">{avatar(row.author)}<span><span className="caption"><b>{row.author.firstName} {row.author.lastName}</b><small>{heading(row.post).slice(0,16)}</small></span><span className="preview">{row.text}</span></span>{user&&row.author.id!==user.id&&Date.parse(row.at)>(readAt[row.post.id]??0)&&<i className="new" aria-label="Non lu"/>}</span></button>)}</div></div>
  <section className="panel" aria-label="Discussion">{selected?<><div className="panelTop"><div className="line"><span className="mono"># Atelier · {selected.comments.length+1} messages</span></div><h2>{heading(selected)}</h2></div><div className="thread" ref={thread}>
  {[{id:selected.id,author:selected.author,createdAt:selected.createdAt,content:selected.content},...selected.comments].map(row=><div key={row.id} id={"message-"+row.id} tabIndex={-1} className={"bubble"+(row.id===selectedMessage?" picked":"")}>{avatar(row.author)}<div><strong>{row.author.firstName} {row.author.lastName}</strong><time>{clock(row.createdAt)}</time><p>{row.content}</p></div></div>)}</div>
