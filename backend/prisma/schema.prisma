@@ -24,12 +24,16 @@ model User {
   likedPosts    Post[]    @relation("LikedPosts")
   likedComments Comment[] @relation("LikedComments")
   isAdmin       Boolean   @default(false)
+  stories       Story[]
+  storyComments StoryComment[]
+  storyLikes    StoryLike[]
 }
 
 // Modèle représentant un post
 model Post {
   id        String    @id @default(cuid())
   content   String
+  space     PostSpace @default(REVUE)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   author    User      @relation("AuthorPosts", fields: [authorId], references: [id])
@@ -58,4 +62,42 @@ model Comment {
   post      Post     @relation(fields: [postId], references: [id])
   postId    String
   likes     User[]   @relation("LikedComments")
+}
+
+enum PostSpace {
+  REVUE
+  LINES
+}
+
+model Story {
+  id        String @id @default(cuid())
+  title     String
+  caption   String
+  mimeType  String?
+  media     Bytes?
+  demoIndex Int?
+  createdAt DateTime @default(now())
+  authorId  String
+  author    User @relation(fields: [authorId], references: [id])
+  comments  StoryComment[]
+  likes     StoryLike[]
+}
+
+model StoryComment {
+  id        String @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  storyId   String
+  story     Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User @relation(fields: [authorId], references: [id])
+  @@index([storyId, createdAt])
+}
+
+model StoryLike {
+  storyId String
+  story   Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User @relation(fields: [userId], references: [id])
+  @@id([storyId, userId])
 }

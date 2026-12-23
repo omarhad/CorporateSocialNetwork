@@ -1,5 +1,5 @@
 import { memberSelect } from '../user/user.select';
-import { Post as PrismaPost, Prisma, User as UserModel } from '@prisma/client';
+import { Post as PrismaPost, PostSpace, Prisma, User as UserModel } from '@prisma/client';
 import {
   Injectable,
   NotFoundException,
@@ -14,8 +14,9 @@ import { UpdatePostDto } from './dto/update-post.dto';
 export class PostService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAllPosts(): Promise<PrismaPost[]> {
+  async getAllPosts(space: PostSpace = "REVUE"): Promise<PrismaPost[]> {
     return this.prisma.post.findMany({
+      where: { space },
       orderBy: {
         createdAt: 'desc',
       },
@@ -55,6 +56,7 @@ export class PostService {
   async createPost(
     authorId: string,
     createPostDto: CreatePostDto,
+    space: PostSpace = "REVUE",
   ): Promise<PrismaPost> {
     const { content, images } = createPostDto;
 
@@ -63,6 +65,7 @@ export class PostService {
     }
     const postData: Prisma.PostCreateInput = {
       content,
+      space,
       author: {
         connect: {
           id: authorId,

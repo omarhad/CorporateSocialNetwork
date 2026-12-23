@@ -1,13 +1,16 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 import PostService from './services/PostService';
+import AuthService from './services/AuthService';
 import CommentService from './services/CommentService';
 import { Post } from './config/types';
 
 jest.mock('./services/PostService', () => ({ fetchPosts: jest.fn(), createPost: jest.fn(), toggleLike: jest.fn() }));
-jest.mock('./services/AuthService', () => ({}));
+jest.mock('./services/AuthService', () => ({ me: jest.fn().mockResolvedValue(null) }));
 jest.mock('./services/CommentService', () => ({ createComment: jest.fn() }));
+jest.mock('./services/StoryService', () => ({ list: jest.fn().mockResolvedValue([]) }));
 jest.mock('axios', () => ({ isAxiosError: () => false }));
+beforeEach(() => { jest.mocked(AuthService.me).mockImplementation(async () => ({ id: "m1", email: "demo@example.invalid", firstName: "Camille", lastName: "Demo", birthdate: "", position: "", location: "", isAdmin: false })); });
 afterEach(() => {
     localStorage.clear();
     window.history.replaceState({}, '', '/');
@@ -38,7 +41,7 @@ test('distinguishes a failed request from an empty feed', async () => {
 });
 
 
-test('Atelier connects the revue and conversation to the same API records', async () => {
+test('Revue opens its own discussion and persists replies', async () => {
     localStorage.setItem('token', 'test');
     const author = { id: 'm1', firstName: 'Camille', lastName: 'Demo' };
     const post: Post = {

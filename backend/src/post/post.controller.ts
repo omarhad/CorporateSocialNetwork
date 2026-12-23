@@ -1,4 +1,4 @@
-import { Post as PrismaPost } from '@prisma/client';
+import { Post as PrismaPost, PostSpace } from '@prisma/client';
 import {
   BadRequestException,
   Body,
@@ -9,6 +9,9 @@ import {
   Post,
   Put,
   Req,
+  Query,
+  Sse,
+  MessageEvent,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -20,6 +23,8 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { InterfaceRequestWithUser } from '../interface/interface.RequestWithUser';
 import { join } from 'path';
+import { from, interval, Observable, timer } from 'rxjs';
+import { distinctUntilChanged, map, startWith, switchMap, takeUntil } from 'rxjs/operators';
 
 @UseGuards(JwtAuthGuard)
 @Controller('post')
@@ -28,10 +33,26 @@ export class PostController {
 
   // Récupérer tous les posts
   @Get()
-  async getAllpost(): Promise<PrismaPost[]> {
-    return this.postService.getAllPosts();
+  async getAllpost(@Query("space") space?: string): Promise<PrismaPost[]> {
+    return this.postService.getAllPosts(this.space(space));
   }
 
+  private space(value?: string): PostSpace {
+    if (!value || value === "REVUE") return "REVUE";
+    if (value === "LINES") return "LINES";
+    throw new BadRequestException("Espace inconnu.");
+  }
+
+  @Sse('events')
+  live(): Observable<MessageEvent> {
+    return interval(1000).pipe(
+      startWith(0),
+      switchMap(() => from(this.postService.getAllPosts("LINES"))),
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      map((data) => ({ data })),
+      takeUntil(timer(15 * 60 * 1000)),
+    );
+  }
   // Récupérer un post spécifique
   @Get(':id')
   async getPostById(@Param('id') id: string): Promise<PrismaPost | null> {
@@ -45,6 +66,7 @@ export class PostController {
     @Req() req: InterfaceRequestWithUser,
     @UploadedFiles() files: Express.Multer.File[],
     @Body() createPostDto: CreatePostDto,
+    @Query("space") space?: string,
   ): Promise<PrismaPost> {
     const userId = req.user.id;
 
@@ -63,7 +85,7 @@ export class PostController {
       );
     }
 
-    return this.postService.createPost(userId, createPostDto);
+    return this.postService.createPost(userId, createPostDto, this.space(space));
   }
 
   // Mettre à jour un post existant

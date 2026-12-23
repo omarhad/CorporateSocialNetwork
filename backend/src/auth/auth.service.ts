@@ -19,6 +19,12 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  async me(id: string) {
+    const user = await this.prisma.user.findUnique({where:{id},select:profileSelect});
+    if(!user) throw new UnauthorizedException();
+    return user;
+  }
+
   async login(loginData: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: loginData.email },

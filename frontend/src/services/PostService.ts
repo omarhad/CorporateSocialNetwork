@@ -6,14 +6,14 @@ const PostService = {
         await api.post('/like/post/' + encodeURIComponent(id));
     },
 
-    async fetchPosts(): Promise<Post[]> {
-        const response = await api.get<Post[]>('/post');
+    async fetchPosts(space: "REVUE" | "LINES" = "REVUE"): Promise<Post[]> {
+        const response = await api.get<Post[]>('/post', { params: { space } });
         return response.data;
     },
 
-    async createPost(payload: CreatePostPayload): Promise<Post> {
+    async createPost(payload: CreatePostPayload, space: "REVUE" | "LINES" = "REVUE"): Promise<Post> {
         try {
-            const response = await api.post<Post>('/post', payload);
+            const response = await api.post<Post>('/post', payload, { params: { space } });
             return response.data;
         } catch (error) {
             throw new Error('Failed to create post');
