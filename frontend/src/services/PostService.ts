@@ -20,6 +20,18 @@ const PostService = {
         }
     },
 
+    async createPostWithPhotos(payload: CreatePostPayload, photos: File[]): Promise<Post> {
+        const form = new FormData();
+        form.append('content', payload.content);
+        photos.forEach(photo => form.append('images', photo));
+        const response = await api.post<Post>('/post', form, { params: { space:'REVUE' }, headers: { 'Content-Type': 'multipart/form-data' } });
+        return response.data;
+    },
+
+    async getImage(id: string): Promise<Blob> {
+        return (await api.get<Blob>('/post/image/'+encodeURIComponent(id), {responseType:'blob'})).data;
+    },
+
     async updatePost(id: string, payload: UpdatePostPayload): Promise<Post> {
         try {
             const response = await api.put<Post>(`/post/${id}`, payload);

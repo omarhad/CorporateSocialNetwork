@@ -10,6 +10,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 
+export type PostPhoto = { media: Buffer; mimeType: string; url: string };
+
 @Injectable()
 export class PostService {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,7 +25,7 @@ export class PostService {
       include: {
         likes: { select: memberSelect },
         author: { select: memberSelect },
-        images: true,
+        images: { select: { id: true, url: true, postId: true, mimeType: true } },
         comments: {
           include: {
             author: { select: memberSelect },
@@ -34,6 +36,12 @@ export class PostService {
     });
   }
 
+  async getImage(id: string) {
+    const row = await this.prisma.image.findUnique({where:{id},select:{media:true,mimeType:true}});
+    if(!row?.media||!row.mimeType) throw new NotFoundException();
+    return {media:row.media,mimeType:row.mimeType};
+  }
+
   async getPostById(id: string): Promise<PrismaPost | null> {
     return this.prisma.post.findUnique({
       where: {
@@ -42,7 +50,7 @@ export class PostService {
       include: {
         likes: { select: memberSelect },
         author: { select: memberSelect },
-        images: true,
+        images: { select: { id: true, url: true, postId: true, mimeType: true } },
         comments: {
           include: {
             author: { select: memberSelect },
@@ -57,14 +65,15 @@ export class PostService {
     authorId: string,
     createPostDto: CreatePostDto,
     space: PostSpace = "REVUE",
+    photos: PostPhoto[] = [],
   ): Promise<PrismaPost> {
     const { content, images } = createPostDto;
 
-    if (!content) {
+    if ((!content || !content.trim()) && !photos.length && !images?.length) {
       throw new BadRequestException('Content must be provided');
     }
     const postData: Prisma.PostCreateInput = {
-      content,
+      content: content?.trim() || '',
       space,
       author: {
         connect: {
@@ -73,11 +82,8 @@ export class PostService {
       },
     };
 
-    if (images) {
-      postData['images'] = {
-        create: images.map((url) => ({ url })),
-      };
-    }
+    const assets = [...(images ?? []).map((url) => ({ url })), ...photos];
+    if (assets.length) postData.images = { create: assets };
 
     return this.prisma.post.create({ data: postData });
   }
@@ -86,11 +92,12 @@ export class PostService {
     id: string,
     updatePostDto: UpdatePostDto,
     user: Pick<UserModel, 'id' | 'isAdmin'>,
+    photos: PostPhoto[] = [],
   ): Promise<PrismaPost> {
     const { content, images } = updatePostDto;
     const existingPost = await this.prisma.post.findUnique({
       where: { id },
-      include: { images: true },
+      include: { images: {select: {id:true}} },
     });
 
     if (!existingPost) {
@@ -107,9 +114,9 @@ export class PostService {
       ...(content && { content }),
     };
 
-    if (images) {
+    if (images?.length || photos.length) {
       postData['images'] = {
-        create: images.map((url) => ({ url })),
+        create: [...(images??[]).map((url) => ({ url })), ...photos],
         connect: existingPost.images.map((image) => ({ id: image.id })),
       };
     }

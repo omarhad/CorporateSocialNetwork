@@ -13,7 +13,7 @@ import theme from "./config/theme";
 function PageNav() {
     const { pathname } = useLocation();
     const { token } = useAuth();
-    return pathname === '/' && token ? null : <NavBar />;
+    return pathname === '/login' || (pathname === '/' && token) ? null : <NavBar />;
 }
 
 const App: React.FC = () => {

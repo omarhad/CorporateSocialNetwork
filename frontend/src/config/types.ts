@@ -10,6 +10,7 @@ export interface User {
 }
 
 export interface Image {
+    mimeType?: string | null;
     id: string;
     url: string;
     post: number;

@@ -24,7 +24,7 @@ Environnement testé sous Windows avec Node 24, Yarn Classic 1.22.22 et PostgreS
 Sur Windows avec PostgreSQL 17 et les dépendances Yarn installées :
 
 1. Depuis la racine, lancer dans PowerShell: .\scripts\start-demo.ps1
-2. Le script crée une instance PostgreSQL isolée sur 127.0.0.1:55433, applique les neuf migrations et remplit les trois espaces de données fictives. Le mot de passe du compte omar@demo.invalid est généré localement, jamais versionné. Il est affiché au démarrage.
+2. Le script crée une instance PostgreSQL isolée sur 127.0.0.1:55433, applique les dix migrations et remplit les trois espaces de données fictives. Le mot de passe du compte omar@demo.invalid est généré localement, jamais versionné. Il est affiché au démarrage.
 3. Dans un deuxième terminal, ouvrir frontend, renseigner REACT_APP_API_URL=http://127.0.0.1:3000 dans le fichier .env local, puis lancer avec les variables PORT=3001 et HOST=127.0.0.1 : npm start.
 4. Ouvrir http://127.0.0.1:3001, se connecter au compte de démo ou en créer un fictif.
 
@@ -33,3 +33,5 @@ Le script ne modifie aucune base existante. Ne pas exposer cette instance sur In
 Parcours : Revue et Lignes ont des contenus distincts. Le flux SSE authentifié renvoie un snapshot à chaque changement et se reconnecte en cas de coupure ; le lecteur retrouve un message exact, conserve son brouillon en cours et peut désactiver les tracés. Les non-lus et la reprise de lecture sont stockés localement par utilisateur. Stories stocke les vidéos MP4/WebM au maximum 15 Mo dans la base de démo, les commentaires et les réactions dans PostgreSQL ; le navigateur charge un blob après contrôle du JWT. L'interface limite la durée à 60 secondes ; validation serveur complète et stockage objet restent à industrialiser.
 
 Contrôle reproductible sur la base de démo démarrée : node scripts/check-portfolio.cjs [chemin-vers-un-mp4-de-test]. Le script ajoute exclusivement des utilisateurs / contenus QA fictifs. Sans fichier vidéo, le contrôle d'upload est explicitement omis.
+
+Revue accepte aussi jusqu’à quatre photos de 5 Mo chacune (JPEG, PNG, GIF, WebP), via sélection, glisser-déposer ou collage ; les images sont stockées dans la base et servies uniquement aux membres authentifiés. Stories propose le filtre Gardées et un passage vertical animé de 340 ms, désactivé si le système demande une réduction des animations.

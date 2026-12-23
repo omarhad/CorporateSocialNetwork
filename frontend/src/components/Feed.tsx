@@ -5,6 +5,8 @@ import CommentService from '../services/CommentService';
 import { Post as PostType } from '../config/types';
 import { useAuth } from './AuthContext';
 import AtelierStories from './AtelierStories';
+import PostPhoto from './PostPhoto';
+import GroupomaniaBrand from './GroupomaniaBrand';
 import { connectLines } from '../services/LineStream';
 import './atelier.css';
 
@@ -23,7 +25,9 @@ const pathData: Record<string,string> = {
 };
 function icon(name: string){return <svg aria-hidden="true" viewBox="0 0 24 24"><path d={pathData[name]}/></svg>;}
 function cover(post: PostType){
- const url=post.images?.[0]?.url;
+ const image=post.images?.[0];
+ if(image?.mimeType)return <span className="cover"><PostPhoto id={image.id} alt="Photo de la publication"/></span>;
+ const url=image?.url;
  if(!url || !url.startsWith('/atelier-assets/'))return null;
   const demoCrop: Record<string,number> = {'Un disque pour vendredi ?':0,'Les portraits du collectif':1,'Le papier du catalogue':2};
  const crop = url.endsWith('/canal.jpg') ? demoCrop[heading(post)] : undefined;
@@ -51,6 +55,8 @@ export default function Feed(){
  const [notice,setNotice]=useState('');
  const [draft,setDraft]=useState('');
  const [subject,setSubject]=useState('');
+ const [photos,setPhotos]=useState<File[]>([]);
+ const [previews,setPreviews]=useState<string[]>([]);
 
  const [activeId,setActiveId]=useState<string|null>(null);
  const [lane,setLane]=useState<string|null>(null);
@@ -59,6 +65,14 @@ export default function Feed(){
  const [readAt,setReadAt]=useState<Record<string,number>>({});
  const [composer,setComposer]=useState(false);
  const [busy,setBusy]=useState(false);
+ useEffect(()=>{const urls=photos.map(file=>URL.createObjectURL(file));setPreviews(urls);return()=>urls.forEach(url=>URL.revokeObjectURL(url));},[photos]);
+ const selectPhotos=(incoming:ArrayLike<File>|null)=>{
+  if(!incoming)return;
+  const accepted=Array.from(incoming).filter(photo=>['image/jpeg','image/png','image/gif','image/webp'].includes(photo.type)&&photo.size<=5*1024*1024);
+  if(accepted.length!==incoming.length||photos.length+accepted.length>4)setNotice('4 photos maximum, 5 Mo chacune (JPEG, PNG, GIF, WebP).');
+  else setNotice('');
+  setPhotos(old=>[...old,...accepted].slice(0,4));
+ };
  const {user,logout}=useAuth();
  const request=useRef(0);
  const forumReader=useRef<HTMLDialogElement>(null);
@@ -96,8 +110,8 @@ export default function Feed(){
   try{await action();done?.();await load();}catch(error){if(axios.isAxiosError(error)&&error.response?.status===401)logout();else setNotice(message);}finally{setBusy(false);}
  };
  const publish=(event:FormEvent)=>{
-  event.preventDefault();if(!draft.trim())return;
-  void run(()=>view==='lignes'?PostService.createPost({content:[subject.trim(),draft.trim()].filter(Boolean).join('\n')},'LINES'):PostService.createPost({content:[subject.trim(),draft.trim()].filter(Boolean).join('\n')}),'Publication impossible.',()=>{setDraft('');setSubject('');setComposer(false);setCut(null);});
+  event.preventDefault();if(!subject.trim()&&!draft.trim()&&!(view==='revue'&&photos.length))return;
+  void run(()=>view==='lignes'?PostService.createPost({content:[subject.trim(),draft.trim()].filter(Boolean).join('\n')},'LINES'):photos.length?PostService.createPostWithPhotos({content:[subject.trim(),draft.trim()].filter(Boolean).join('\n')},photos):PostService.createPost({content:[subject.trim(),draft.trim()].filter(Boolean).join('\n')}),'Publication impossible.',()=>{setDraft('');setSubject('');setPhotos([]);setComposer(false);setCut(null);});
  };
  const respond=(event:FormEvent,id:string)=>{
   event.preventDefault();const reply=replyDrafts[id]??'';if(!reply.trim())return;
@@ -122,7 +136,7 @@ export default function Feed(){
   return <article className={lead?'lead':'brief'} key={post.id}>
    {lead&&photo&&<button className="openImg" onClick={()=>open(post)}>{photo}</button>}
    <div className={lead?'':'briefBody'} style={photo?undefined:{display:'block'}}><div><div className="line"><span className="by">{avatar(post.author)}<b>{post.author.firstName} {post.author.lastName}</b><time>{clock(post.createdAt)}</time></span><span className="mono rubric">Annonce</span></div>
-    <h2><button onClick={()=>open(post)}>{heading(post)}</button></h2>{content(post)&&<p>{content(post)}</p>}</div>{!lead&&photo&&<button className="openImg" onClick={()=>open(post)}>{photo}</button>}</div>
+    <h2><button onClick={()=>open(post)}>{heading(post)||"Photo partagée"}</button></h2>{content(post)&&<p>{content(post)}</p>}</div>{!lead&&photo&&<button className="openImg" onClick={()=>open(post)}>{photo}</button>}</div>
    <div className="line details"><button className="openThread" onClick={()=>open(post)} aria-label={'Ouvrir la discussion : '+heading(post)}><span className="avatars">{avatar(post.author)}{post.comments.slice(0,3).map(comment=><span key={comment.id}>{avatar(comment.author)}</span>)}</span>{post.comments.length} commentaire{post.comments.length===1?'':'s'}{icon('right')}</button>
     <button className="action" disabled={busy} aria-pressed={!!user&&post.likes.some(member=>member.id===user.id)} onClick={()=>void run(()=>PostService.toggleLike(post.id),'Réaction impossible.')}>{icon('heart')}{post.likes.length}</button></div>
   </article>;
@@ -140,13 +154,13 @@ export default function Feed(){
  }):[];
  if(view==="lignes"&&typeof performance.measure==="function"){const label=trace?"atelier-trace-on":"atelier-trace-off";performance.clearMeasures(label);performance.measure(label,{start:traceStart,end:performance.now()});}
  return <div className="atelier-original" data-mode={mode}>
- <header><div className="shell bar"><div className="brand"><svg viewBox="0 0 42 40" aria-hidden="true"><path stroke="none" fill="currentColor" d="M22 1A19 19 0 0 0 6 30l-4 9 12-3A19 19 0 0 0 40 17H22l-3 7h12a11 11 0 1 1-1-11h9A19 19 0 0 0 22 1Z"/></svg>Groupomania</div>
+ <header><div className="shell bar"><GroupomaniaBrand/>
  <nav aria-label="Espaces du studio">{modes.map((item,i)=><button className="navbtn" key={item} aria-pressed={item===view} onClick={()=>{setView(item);setComposer(false);}}><b>0{i+1}</b>{['Revue','Lignes','Stories'][i]}</button>)}</nav>
  <div className="tools"><button className="cta" onClick={()=>view==='stories'?file.current?.click():setComposer(value=>!value)}>{icon('plus')}<span>{['Annonce','Discussion','Vidéo'][mode]}</span></button>{avatar(user??undefined)}<button onClick={logout}>Déconnexion</button></div></div></header>
  <main>
  {notice&&<p role="alert" className="shell errorBox">{notice}</p>}
  {failed&&<div role="alert" className="shell errorBox">Impossible de charger le fil. <button onClick={load}>Réessayer</button></div>}
- {view!=='stories'&&composer&&<form className="shell formBox" onSubmit={publish}><div className="line"><strong>{view==='lignes'?'Nouvelle discussion':'Nouvelle annonce'}</strong><button type="button" onClick={()=>setComposer(false)}>{icon('close')}</button></div><input placeholder="Sujet" value={subject} onChange={event=>setSubject(event.target.value)} aria-label="Sujet"/><label htmlFor="atelier-draft">Que souhaites-tu partager ?</label><textarea id="atelier-draft" placeholder="Votre message." value={draft} onChange={event=>setDraft(event.target.value)} required/><button className="cta" disabled={busy||!draft.trim()}>Publier ↗</button></form>}
+ {view!=='stories'&&composer&&<form className="shell formBox" onSubmit={publish} onPaste={event=>{if(view!=="revue")return;const files=Array.from(event.clipboardData.files).filter(file=>file.type.startsWith("image/"));if(files.length){event.preventDefault();selectPhotos(files);}}}><div className="line"><strong>{view==='lignes'?'Nouvelle discussion':'Nouvelle annonce'}</strong><button type="button" onClick={()=>setComposer(false)}>{icon('close')}</button></div><input placeholder="Sujet" value={subject} onChange={event=>setSubject(event.target.value)} aria-label="Sujet"/><label htmlFor="atelier-draft">Que souhaites-tu partager ?</label><textarea id="atelier-draft" placeholder="Votre message." value={draft} onChange={event=>setDraft(event.target.value)}/>{view==="revue"&&<><label className="photoChooser" onDragOver={event=>{if(event.dataTransfer.types.includes("Files")){event.preventDefault();event.currentTarget.classList.add("dragover");}}} onDragLeave={event=>event.currentTarget.classList.remove("dragover")} onDrop={event=>{event.preventDefault();event.currentTarget.classList.remove("dragover");selectPhotos(event.dataTransfer.files);}}>Ajouter des photos <span>Glisser-déposer ici, ou coller avec Ctrl+V</span><input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event=>{selectPhotos(event.target.files);event.target.value="";}}/></label><div className="photoPreviews">{previews.map((url,i)=><div key={url}><img src={url} alt={"Aperçu "+(i+1)}/><button type="button" aria-label={"Retirer la photo "+(i+1)} onClick={()=>setPhotos(old=>old.filter((_,index)=>index!==i))}>×</button></div>)}</div></>}<button className="cta" disabled={busy||(!subject.trim()&&!draft.trim()&&!(view==="revue"&&photos.length))}>Publier ↗</button></form>}
  {view==='revue'&&<section className="shell"><div className="mast"><div><span className="mono">Forum · Annonces</span><h1><em>#</em>Atelier</h1></div>
  <div className="timeline"><div className="line"><strong>Depuis <output>{clock(since)}</output></strong>{delta!==0&&<span className="timeChange">{delta>0?"+":""}{delta} messages</span>}<button onClick={()=>{setCut(lastVisit!==null?Math.min(max,Math.max(min,lastVisit)):null);setFilter('all');}}>Dernier passage</button></div>
  <div className="scale"><svg id="hist" viewBox="0 0 600 48" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:44},(_,i)=>{const lo=min+(max-min)*i/44,hi=min+(max-min)*(i+1)/44;const count=events.filter(row=>Date.parse(row.at)>=lo&&Date.parse(row.at)<hi).length;const h=count?Math.min(45,10+count*17):4;return <rect key={i} x={i*600/44+2} y={46-h} width="8" height={h} rx="1" className={hi>since?'live':''}/>;})}</svg><input id="time" type="range" min={min} max={max} step={60000} value={since} onChange={event=>{const next=Number(event.target.value);setDelta(countAt(next)-countAt(since));setCut(next);}} aria-label="Voir les annonces et commentaires après cette heure"/></div>
@@ -154,12 +168,12 @@ export default function Feed(){
  <div className="newsbar line"><div className="cluster">{(['all','unread','me'] as const).map((key,i)=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{['Tous','Non lus','Mentions'][i]} <span>{key==='all'?all.length:key==='unread'?all.filter(p=>lastTime(p)>(readAt[p.id]??0)).length:''}</span></button>)}</div><span className="mono">{countAt(since)} messages · {filtered.length} annonces</span></div>
  {!posts&&!failed&&<p>Chargement.</p>}{posts&&filtered.length===0&&<div className="empty"><h2>Tout est calme.</h2><p>{all.length?'Aucun message pour cette sélection.':'Aucune publication pour le moment.'}</p><button className="cta" onClick={()=>setComposer(true)}>Créer une annonce</button></div>}
  {!!filtered.length&&<div className="newsGrid">{card(filtered[0],true)}<div className="secondary">{filtered.slice(1).map(post=>card(post,false))}</div></div>}</section>}
- {view==='lignes'&&<section className="tracks shell"><div className="dispatch"><h1><span>#</span> Atelier</h1><div className="legend" aria-label="Isoler une discussion">{all.map(post=><button style={{'--rail':rail(post)} as React.CSSProperties} key={post.id} aria-pressed={lane===post.id} onClick={()=>{setLane(lane===post.id?null:post.id);choose(post);}}><i/>{heading(post).slice(0,24)}</button>)}</div></div>
+ {view==='lignes'&&<section className="tracks shell"><div className="dispatch"><h1><span>#</span> Atelier</h1><div className="legend" aria-label="Isoler une discussion">{all.map(post=><button style={{'--rail':rail(post)} as React.CSSProperties} key={post.id} aria-pressed={lane===post.id} onClick={()=>{setLane(lane===post.id?null:post.id);choose(post);}}><i/>{heading(post)||"Discussion"}</button>)}</div></div>
  <div className="junction" style={{'--rail':selected?rail(selected):palette[0]} as React.CSSProperties}><div className="map"><div className="mapHead line"><span className="streamState">{connected?"● En direct":"◌ Reconnexion…"}</span><div className="liveControls"><button onClick={()=>setTrace(value=>!value)}>{trace?"Masquer les tracés":"Afficher les tracés"}</button><button onClick={live}>{unseen?unseen+" nouveaux · Direct":"Direct ↓"}</button></div></div><div ref={weave} className="weave" style={{'--network':width+'px'} as React.CSSProperties}><svg className="wires" style={{height:rows.length*80+'px'}} aria-hidden="true">{trace?wires:null}</svg>{rows.map(row=><button key={row.id} className="event" style={{'--rail':rail(row.post)} as React.CSSProperties} aria-current={row.id===selectedMessage?true:undefined} onClick={()=>choose(row.post,row.id)}><time>{clock(row.at)}</time><span className="info">{avatar(row.author)}<span><span className="caption"><b>{row.author.firstName} {row.author.lastName}</b><small>{heading(row.post).slice(0,16)}</small></span><span className="preview">{row.text}</span></span>{user&&row.author.id!==user.id&&Date.parse(row.at)>(readAt[row.post.id]??0)&&<i className="new" aria-label="Non lu"/>}</span></button>)}</div></div>
  <section className="panel" aria-label="Discussion">{selected?<><div className="panelTop"><div className="line"><span className="mono"># Atelier · {selected.comments.length+1} messages</span></div><h2>{heading(selected)}</h2></div><div className="thread" ref={thread}>
  {[{id:selected.id,author:selected.author,createdAt:selected.createdAt,content:selected.content},...selected.comments].map(row=><div key={row.id} id={"message-"+row.id} tabIndex={-1} className={"bubble"+(row.id===selectedMessage?" picked":"")}>{avatar(row.author)}<div><strong>{row.author.firstName} {row.author.lastName}</strong><time>{clock(row.createdAt)}</time><p>{row.content}</p></div></div>)}</div>
  <div className="panelBottom"><form className="reply" onSubmit={event=>respond(event,selected.id)}><input aria-label="Ta réponse" placeholder="Votre réponse…" value={replyDrafts[selected.id]??""} onChange={event=>setReplyDrafts(old=>({...old,[selected.id]:event.target.value}))}/><button className="send" disabled={busy||!(replyDrafts[selected.id]??"").trim()} aria-label="Répondre">{icon('up')}</button></form></div></>:<div className="panelTop"><h2>Aucune discussion</h2><button className="cta" onClick={()=>setComposer(true)}>Créer une discussion</button></div>}</section></div></section>}
  {view==='stories'&&<AtelierStories fileInput={file}/>}
- {reader&&view==='revue'&&<dialog ref={forumReader} className="reader" aria-label="Discussion" onClose={()=>setReaderId(null)} open={typeof HTMLDialogElement.prototype.showModal!=='function'?true:undefined}><section className="panel"><div className="panelTop"><div className="line"><span className="mono"># Atelier · {reader.comments.length} commentaires</span><button aria-label="Fermer" onClick={()=>{forumReader.current?.close?.();setReaderId(null);}}>{icon('close')}</button></div><h2>{heading(reader)}</h2></div><div className="thread">{cover(reader)}{[{id:reader.id,author:reader.author,createdAt:reader.createdAt,content:reader.content},...reader.comments].map(row=><div key={row.id} className="bubble">{avatar(row.author)}<div><strong>{row.author.firstName} {row.author.lastName}</strong><time>{clock(row.createdAt)}</time><p>{row.content}</p></div></div>)}</div><div className="panelBottom"><form className="reply" onSubmit={event=>respond(event,reader.id)}><input aria-label="Ta réponse" value={replyDrafts[reader.id]??""} onChange={event=>setReplyDrafts(old=>({...old,[reader.id]:event.target.value}))}/><button className="send" disabled={busy||!(replyDrafts[reader.id]??"").trim()} aria-label="Répondre">{icon('up')}</button></form></div></section></dialog>}
+ {reader&&view==='revue'&&<dialog ref={forumReader} className="reader" aria-label="Discussion" onClose={()=>setReaderId(null)} open={typeof HTMLDialogElement.prototype.showModal!=='function'?true:undefined}><section className="panel"><div className="panelTop"><div className="line"><span className="mono"># Atelier · {reader.comments.length} commentaires</span><button aria-label="Fermer" onClick={()=>{forumReader.current?.close?.();setReaderId(null);}}>{icon('close')}</button></div><h2>{heading(reader)}</h2></div><div className="thread">{reader.images.some(image=>image.mimeType)?<div className="photoGallery">{reader.images.filter(image=>image.mimeType).map((image,i)=><PostPhoto key={image.id} id={image.id} alt={"Photo "+(i+1)+" de la publication"}/>)}</div>:cover(reader)}{[{id:reader.id,author:reader.author,createdAt:reader.createdAt,content:reader.content},...reader.comments].map(row=><div key={row.id} className="bubble">{avatar(row.author)}<div><strong>{row.author.firstName} {row.author.lastName}</strong><time>{clock(row.createdAt)}</time><p>{row.content}</p></div></div>)}</div><div className="panelBottom"><form className="reply" onSubmit={event=>respond(event,reader.id)}><input aria-label="Ta réponse" value={replyDrafts[reader.id]??""} onChange={event=>setReplyDrafts(old=>({...old,[reader.id]:event.target.value}))}/><button className="send" disabled={busy||!(replyDrafts[reader.id]??"").trim()} aria-label="Répondre">{icon('up')}</button></form></div></section></dialog>}
  </main></div>;
 }

@@ -27,3 +27,11 @@ Source : [Pilotage et roadmap](https://app.notion.com/p/43d0df390c6b81d6b96cc6c8
 ## Limites avant exposition réseau
 
 L'application et la base sont conçues pour une démo locale fictive. Les anciens secrets présents dans l'historique Git doivent être révoqués ; ne pas réécrire l'historique sans accord séparé. Le code publié ne doit pas embarquer les fichiers .env, la base ou les données QA. Prévoir gestion d'organisation, contrôle de durée et sécurité des fichiers côté serveur, politique de rétention, contrôle CORS de déploiement, limitation de débit et charge réelle avant un pilote.
+
+## Corrections après revue utilisateur
+
+- Import de quatre photos maximum : choix, glisser-déposer, Ctrl-V, aperçu et retrait avant publication. Migration additive appliquée à la base de démo sans perte de données.
+- Les filtres de Lignes affichent les titres entiers et passent à la ligne selon la place.
+- Stories : accès aux vidéos gardées, glisser-déposer et collage de fichiers vidéo, passage vertical animé dans les deux sens.
+- Connexion et inscription : même identité visuelle que Revue, libellés français, champs accessibles et validation de la confirmation du mot de passe.
+- Contrôles photo sur la base de démonstration : deux images persistantes, octets identiques, accès anonyme refusé, faux JPEG rejeté. Animation, titre complet, connexion et inscription vérifiés visuellement dans le navigateur.
