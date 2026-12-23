@@ -1,29 +1,7 @@
-import React from 'react';
-import { Route, Navigate, RouteProps } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 
-interface PrivateRouteProps {
-    render: () => JSX.Element;
+export default function PrivateRoute() {
+    const { token } = useAuth();
+    return token ? <Outlet /> : <Navigate to="/login" replace />;
 }
-
-type Props = PrivateRouteProps & RouteProps;
-
-
-const PrivateRoute: React.FC<Props> = ({ render, ...rest }) => {
-    const { user } = useAuth();
-
-    return (
-        <Route
-            {...rest}
-            element={
-                user ? (
-                    render()
-                ) : (
-                    <Navigate to="/login" replace />
-                )
-            }
-        />
-    );
-};
-
-export default PrivateRoute;

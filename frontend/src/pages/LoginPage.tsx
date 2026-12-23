@@ -32,6 +32,7 @@ const LoginForm: React.FC = () => {
     const [password, setPassword] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
     const navigate = useNavigate();
+    const {login} = useAuth();
 
     const handleLogin = async (event: React.FormEvent) => {
 
@@ -41,7 +42,7 @@ const LoginForm: React.FC = () => {
                 email,
                 password,
             });
-            localStorage.setItem('token', response.token);
+            login(response.token, response.user);
             navigate('/');
 
         } catch (error) {
@@ -123,7 +124,7 @@ const SignupForm: React.FC = () => {
                 lastName,
                 email,
                 password,
-                birthdate,
+                birthdate: birthdate || undefined,
                 position,
                 location,
             });

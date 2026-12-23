@@ -3,23 +3,13 @@ import { LoginPayload, SignupPayload, User } from '../config/types';
 
 const AuthService = {
     async login(payload: LoginPayload): Promise<{ token: string; user: User }> {
-        try {
-            const response = await api.post<{ token: string; user: User }>('/auth/login', payload);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        const response = await api.post<{ token: string; user: User }>('/auth/login', payload);
+        return response.data;
     },
 
     async signup(payload: SignupPayload): Promise<{ token: string; user: User }> {
-        try {
-            const response = await api.post<{ token: string; user: User }>('/auth/signup', payload);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        const response = await api.post<{ token: string; user: User }>('/auth/signup', payload);
+        return response.data;
     },
 };
 

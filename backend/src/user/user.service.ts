@@ -5,15 +5,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { User } from '@prisma/client';
+import { profileSelect } from './user.select';
 
 @Injectable()
 export class UserService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getUserById(id: string): Promise<User> {
+  async getUserById(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
+      select: profileSelect,
     });
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found.`);
@@ -25,18 +26,27 @@ export class UserService {
     try {
       return await this.prisma.user.update({
         where: { id },
-        data: updateUserDto,
+        select: profileSelect,
+        data: {
+          firstName: updateUserDto.firstName,
+          lastName: updateUserDto.lastName,
+          birthdate: updateUserDto.birthdate
+            ? new Date(updateUserDto.birthdate)
+            : undefined,
+          position: updateUserDto.position,
+          location: updateUserDto.location,
+        },
       });
     } catch (error) {
-      console.log('Error updating user:', error);
       throw new BadRequestException('Failed to update user information.');
     }
   }
 
-  async deleteUser(id: string): Promise<User> {
+  async deleteUser(id: string) {
     try {
       return await this.prisma.user.delete({
         where: { id },
+        select: profileSelect,
       });
     } catch (error) {
       throw new BadRequestException('Failed to delete user.');
@@ -45,7 +55,7 @@ export class UserService {
 
   async getAllUsers() {
     try {
-      return await this.prisma.user.findMany();
+      return await this.prisma.user.findMany({ select: profileSelect });
     } catch (error) {
       throw new BadRequestException('Failed to fetch users.');
     }

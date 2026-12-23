@@ -1,3 +1,4 @@
+import { CommentService } from './comment.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommentController } from './comment.controller';
 
@@ -6,6 +7,7 @@ describe('CommentController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
+      providers: [{ provide: CommentService, useValue: {} }],
       controllers: [CommentController],
     }).compile();
 

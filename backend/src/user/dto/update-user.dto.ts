@@ -1,7 +1,19 @@
-export interface UpdateUserDto {
+import { IsDateString, IsOptional, IsString } from 'class-validator';
+
+export class UpdateUserDto {
+  @IsOptional()
+  @IsString()
   firstName?: string;
+  @IsOptional()
+  @IsString()
   lastName?: string;
-  birthdate?: Date;
+  @IsOptional()
+  @IsDateString()
+  birthdate?: string;
+  @IsOptional()
+  @IsString()
   position?: string;
+  @IsOptional()
+  @IsString()
   location?: string;
 }

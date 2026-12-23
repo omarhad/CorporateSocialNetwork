@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { PostController } from './post.controller';
 import { PostService } from './post.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaModule } from '../../prisma/prisma.module';
 import { UploadMiddleware } from '../../multer.config';
 
 @Module({
-  imports: [UploadMiddleware],
+  imports: [PrismaModule, UploadMiddleware],
   controllers: [PostController],
-  providers: [PostService, PrismaService],
+  providers: [PostService],
 })
 export class PostModule {}

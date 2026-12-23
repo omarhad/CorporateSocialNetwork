@@ -1,3 +1,4 @@
+import { LikeService } from './like.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LikeController } from './like.controller';
 
@@ -6,6 +7,7 @@ describe('LikeController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
+      providers: [{ provide: LikeService, useValue: {} }],
       controllers: [LikeController],
     }).compile();
 

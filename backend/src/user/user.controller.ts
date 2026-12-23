@@ -1,3 +1,4 @@
+import { UsePipes, ValidationPipe } from '@nestjs/common';
 import {
   Controller,
   Get,
@@ -12,16 +13,23 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserService } from './user.service';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { User } from '@prisma/client';
+
 import { InterfaceRequestWithUser } from '../interface/interface.RequestWithUser';
 
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get('/profile')
   @UseGuards(JwtAuthGuard)
-  getUserProfile(@Query('id') id: string): Promise<User> {
+  getUserProfile(@Query('id') id: string) {
     return this.userService.getUserById(id);
   }
 
@@ -33,7 +41,7 @@ export class UserController {
     @Req() req: InterfaceRequestWithUser,
   ) {
     const currentUser = req.user;
-    if (currentUser.id == id || currentUser.isAdmin) {
+    if (currentUser.id === id || currentUser.isAdmin) {
       return this.userService.updateUser(id, updateUserDto);
     } else {
       throw new UnauthorizedException(
@@ -47,9 +55,9 @@ export class UserController {
   async deleteProfile(
     @Query('id') id: string,
     @Req() req: InterfaceRequestWithUser,
-  ): Promise<User> {
+  ) {
     const currentUser = req.user;
-    if (currentUser.id == id || currentUser.isAdmin) {
+    if (currentUser.id === id || currentUser.isAdmin) {
       return this.userService.deleteUser(id);
     } else {
       throw new UnauthorizedException(

@@ -1,8 +1,4 @@
-import React from 'react';
-
-const Home: React.FC = () => {
-    return (
-        <></>
-    );
-};
-export default Home;
+import Feed from '../components/Feed';
+export default function Home() {
+    return <Feed />;
+}

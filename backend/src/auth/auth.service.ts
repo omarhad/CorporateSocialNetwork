@@ -1,3 +1,4 @@
+import { profileSelect } from '../user/user.select';
 import {
   ConflictException,
   Injectable,
@@ -21,6 +22,7 @@ export class AuthService {
   async login(loginData: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: loginData.email },
+      select: { ...profileSelect, password: true },
     });
 
     if (!user || !(await bcrypt.compare(loginData.password, user.password))) {
@@ -30,7 +32,8 @@ export class AuthService {
     const payload = { userId: user.id };
     const token = this.jwtService.sign(payload);
 
-    return { user, token };
+    const { password: _hash, ...profile } = user;
+    return { user: profile, token };
   }
 
   async signup(signupData: SignupDto) {
@@ -42,10 +45,7 @@ export class AuthService {
       birthdate,
       position,
       location,
-      isAdmin,
     } = signupData;
-
-    // Vérifier la force du mot de passe, la validité de l'e-mail, etc. avant de continuer
 
     try {
       const hashedPassword = await this.hashPassword(password);
@@ -58,11 +58,12 @@ export class AuthService {
         ...(birthdate ? { birthdate: new Date(birthdate) } : {}),
         ...(position ? { position } : {}),
         ...(location ? { location } : {}),
-        ...{ isAdmin: !!isAdmin },
+        isAdmin: false,
       };
 
       const newUser = await this.prisma.user.create({
         data: userData,
+        select: profileSelect,
       });
 
       const payload = { userId: newUser.id };

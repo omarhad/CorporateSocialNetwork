@@ -1,8 +1,9 @@
+import { memberSelect } from '../user/user.select';
 import { Post as PrismaPost, Prisma, User as UserModel } from '@prisma/client';
 import {
   Injectable,
   NotFoundException,
-  UnauthorizedException,
+  ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -19,11 +20,14 @@ export class PostService {
         createdAt: 'desc',
       },
       include: {
-        likes: true,
-        author: true,
+        likes: { select: memberSelect },
+        author: { select: memberSelect },
         images: true,
         comments: {
-          include: { author: true, likes: true },
+          include: {
+            author: { select: memberSelect },
+            likes: { select: memberSelect },
+          },
         },
       },
     });
@@ -35,11 +39,14 @@ export class PostService {
         id: id,
       },
       include: {
-        likes: true,
-        author: true,
+        likes: { select: memberSelect },
+        author: { select: memberSelect },
         images: true,
         comments: {
-          include: { author: true, likes: true },
+          include: {
+            author: { select: memberSelect },
+            likes: { select: memberSelect },
+          },
         },
       },
     });
@@ -75,7 +82,7 @@ export class PostService {
   async updatePost(
     id: string,
     updatePostDto: UpdatePostDto,
-    user: UserModel,
+    user: Pick<UserModel, 'id' | 'isAdmin'>,
   ): Promise<PrismaPost> {
     const { content, images } = updatePostDto;
     const existingPost = await this.prisma.post.findUnique({
@@ -88,7 +95,7 @@ export class PostService {
     }
 
     if (existingPost.authorId !== user.id) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         'You are not authorized to update this post',
       );
     }
@@ -107,15 +114,18 @@ export class PostService {
     return this.prisma.post.update({ where: { id }, data: postData });
   }
 
-  async deletePost(id: string, user: UserModel): Promise<PrismaPost> {
+  async deletePost(
+    id: string,
+    user: Pick<UserModel, 'id' | 'isAdmin'>,
+  ): Promise<PrismaPost> {
     const existingPost = await this.prisma.post.findUnique({ where: { id } });
 
     if (!existingPost) {
       throw new NotFoundException('Post not found');
     }
 
-    if (existingPost.authorId !== user.id && user.isAdmin == false) {
-      throw new UnauthorizedException(
+    if (existingPost.authorId !== user.id && !user.isAdmin) {
+      throw new ForbiddenException(
         'You are not authorized to delete this post',
       );
     }

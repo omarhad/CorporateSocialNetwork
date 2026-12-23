@@ -9,7 +9,6 @@ import {
   Post,
   Put,
   Req,
-  UnauthorizedException,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -22,6 +21,7 @@ import { UpdatePostDto } from './dto/update-post.dto';
 import { InterfaceRequestWithUser } from '../interface/interface.RequestWithUser';
 import { join } from 'path';
 
+@UseGuards(JwtAuthGuard)
 @Controller('post')
 export class PostController {
   constructor(private readonly postService: PostService) {}
@@ -39,7 +39,6 @@ export class PostController {
   }
 
   // Créer un nouveau post
-  @UseGuards(JwtAuthGuard)
   @Post()
   @UseInterceptors(FilesInterceptor('images'))
   async createPost(
@@ -48,8 +47,6 @@ export class PostController {
     @Body() createPostDto: CreatePostDto,
   ): Promise<PrismaPost> {
     const userId = req.user.id;
-
-    console.log(files);
 
     if (files && files.length > 0) {
       createPostDto.images = files
@@ -70,7 +67,6 @@ export class PostController {
   }
 
   // Mettre à jour un post existant
-  @UseGuards(JwtAuthGuard)
   @Put(':id')
   @UseInterceptors(FilesInterceptor('images'))
   async updatePost(
@@ -89,19 +85,11 @@ export class PostController {
   }
 
   // Supprimer un post existant
-  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   async deletePost(
     @Param('id') id: string,
     @Req() req: InterfaceRequestWithUser,
   ) {
-    const currentUser = req.user;
-    if (currentUser.id == id || currentUser.isAdmin) {
-      return this.postService.deletePost(id, req.user);
-    } else {
-      throw new UnauthorizedException(
-        'You are not authorized to delete this post',
-      );
-    }
+    return this.postService.deletePost(id, req.user);
   }
 }

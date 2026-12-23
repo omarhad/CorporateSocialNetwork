@@ -1,9 +1,16 @@
-import { IsDateString, IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsOptional,
+  IsDateString,
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+} from 'class-validator';
 
 export class SignupDto {
   @IsEmail()
   email: string;
 
+  @IsString()
   @IsNotEmpty()
   password: string;
 
@@ -13,14 +20,15 @@ export class SignupDto {
   @IsString()
   lastName: string;
 
+  @IsOptional()
   @IsDateString()
   birthdate?: string;
 
+  @IsOptional()
   @IsString()
   position?: string;
 
+  @IsOptional()
   @IsString()
   location?: string;
-
-  isAdmin?: boolean;
 }

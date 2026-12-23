@@ -3,42 +3,22 @@ import { Comment, CreateCommentPayload, UpdateCommentPayload } from '../config/t
 
 const CommentService = {
     async fetchComments(postId: string): Promise<Comment[]> {
-        try {
-            const response = await api.get<Comment[]>(`/post/${postId}/comments`);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            return [];
-        }
+        const response = await api.get<Comment[]>(`/comments/${postId}`);
+        return response.data;
     },
 
     async createComment(postId: string, payload: CreateCommentPayload): Promise<Comment> {
-        try {
-            const response = await api.post<Comment>(`/post/${postId}/comments`, payload);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        const response = await api.post<Comment>('/comments', { ...payload, postId });
+        return response.data;
     },
 
     async updateComment(commentId: string, payload: UpdateCommentPayload): Promise<Comment> {
-        try {
-            const response = await api.put<Comment>(`/comment/${commentId}`, payload);
-            return response.data;
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        const response = await api.put<Comment>(`/comments/${commentId}`, payload);
+        return response.data;
     },
 
     async deleteComment(commentId: string): Promise<void> {
-        try {
-            await api.delete(`/comment/${commentId}`);
-        } catch (error) {
-            console.error(error);
-            throw error;
-        }
+        await api.delete(`/comments/${commentId}`);
     },
 };
 

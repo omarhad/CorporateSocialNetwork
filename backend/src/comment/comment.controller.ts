@@ -5,12 +5,10 @@ import {
   Controller,
   Delete,
   Get,
-  NotFoundException,
   Param,
   Post,
   Put,
   Req,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { CommentService } from './comment.service';
@@ -19,6 +17,7 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { InterfaceRequestWithUser } from '../interface/interface.RequestWithUser';
 
+@UseGuards(JwtAuthGuard)
 @Controller('comments')
 export class CommentController {
   constructor(private readonly commentService: CommentService) {}
@@ -32,14 +31,13 @@ export class CommentController {
   }
 
   // Récupérer un commentaire spécifique
-  @Get(':id')
+  @Get('detail/:id')
   async getCommentById(@Param('id') id: string): Promise<PrismaComment | null> {
     return this.commentService.getCommentById(id);
   }
 
   // Créer un nouveau commentaire
   @Post()
-  @UseGuards(JwtAuthGuard)
   async createComment(
     @Req() req: InterfaceRequestWithUser,
     @Body() createCommentDto: CreateCommentDto,
@@ -54,7 +52,6 @@ export class CommentController {
   }
 
   // Mettre à jour un commentaire existant
-  @UseGuards(JwtAuthGuard)
   @Put(':id')
   async updateComment(
     @Param('id') id: string,
@@ -65,29 +62,11 @@ export class CommentController {
   }
 
   // Supprimer un commentaire existant
-  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   async deleteComment(
     @Param('id') id: string,
     @Req() req: InterfaceRequestWithUser,
   ) {
-    const currentUser = req.user;
-    // Get the comment using the commentService
-    const currentComment = await this.commentService.getCommentById(id);
-
-    if (!currentComment) {
-      throw new NotFoundException('Comment not found');
-    }
-
-    console.log(currentUser.id === currentComment.authorId);
-    console.log(currentUser.isAdmin);
-
-    if (currentUser.id === currentComment.authorId || currentUser.isAdmin) {
-      return this.commentService.deleteComment(id, currentUser);
-    } else {
-      throw new UnauthorizedException(
-        'You are not authorized to delete this post',
-      );
-    }
+    return this.commentService.deleteComment(id, req.user);
   }
 }

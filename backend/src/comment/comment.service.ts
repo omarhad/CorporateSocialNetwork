@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { memberSelect } from '../user/user.select';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Comment, User } from '@prisma/client';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -14,7 +19,7 @@ export class CommentService {
         postId: postId,
       },
       include: {
-        likes: true,
+        likes: { select: memberSelect },
       },
     });
 
@@ -25,7 +30,7 @@ export class CommentService {
     return this.prisma.comment.findUnique({
       where: { id },
       include: {
-        likes: true,
+        likes: { select: memberSelect },
       },
     });
   }
@@ -56,7 +61,7 @@ export class CommentService {
   async updateComment(
     id: string,
     updateCommentDto: UpdateCommentDto,
-    user: User,
+    user: Pick<User, 'id' | 'isAdmin'>,
   ): Promise<Comment> {
     const { content } = updateCommentDto;
 
@@ -68,11 +73,13 @@ export class CommentService {
     });
 
     if (!existingComment) {
-      throw new Error(`Commentaire d'ID ${id} n'existe pas.`);
+      throw new NotFoundException(`Commentaire d'ID ${id} n'existe pas.`);
     }
 
     if (existingComment.authorId !== user.id) {
-      throw new Error(`Vous n'êtes pas autorisé à modifier ce commentaire.`);
+      throw new ForbiddenException(
+        `Vous n'êtes pas autorisé à modifier ce commentaire.`,
+      );
     }
 
     return this.prisma.comment.update({
@@ -83,7 +90,10 @@ export class CommentService {
     });
   }
 
-  async deleteComment(id: string, user: User): Promise<Comment> {
+  async deleteComment(
+    id: string,
+    user: Pick<User, 'id' | 'isAdmin'>,
+  ): Promise<Comment> {
     const existingComment = await this.prisma.comment.findUnique({
       where: { id },
       select: {
@@ -92,9 +102,11 @@ export class CommentService {
     });
 
     if (!existingComment) {
-      throw new Error(`Commentaire d'ID ${id} n'existe pas.`);
+      throw new NotFoundException(`Commentaire d'ID ${id} n'existe pas.`);
     }
 
+    if (existingComment.authorId !== user.id && !user.isAdmin)
+      throw new ForbiddenException();
     return this.prisma.comment.delete({
       where: { id },
     });

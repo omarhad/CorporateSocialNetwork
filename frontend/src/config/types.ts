@@ -1,7 +1,6 @@
 export interface User {
     id: string;
     email: string;
-    password: string;
     firstName: string;
     lastName: string;
     birthdate: string;
@@ -16,14 +15,16 @@ export interface Image {
     post: number;
 }
 
+type Member = Pick<User, 'id' | 'firstName' | 'lastName'>;
+
 export interface Comment {
     id: string;
     content: string;
     createdAt: string;
     updatedAt: string;
-    author: User;
+    author: Member;
     post: number;
-    likes: User[];
+    likes: Member[];
 }
 
 export interface Post {
@@ -31,8 +32,8 @@ export interface Post {
     content: string;
     createdAt: string;
     updatedAt: string;
-    author: User;
-    likes: User[];
+    author: Member;
+    likes: Member[];
     comments: Comment[];
     images: Image[];
 }
